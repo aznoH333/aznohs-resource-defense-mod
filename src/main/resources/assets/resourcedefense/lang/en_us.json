@@ -1,0 +1,21 @@
+{
+	"itemGroup.resourcedefense": "Resource Defense",
+	"block.resourcedefense.oak_plank_node": "Oak Plank Node",
+	"block.resourcedefense.basic_extractor": "Basic Extractor",
+	"block.resourcedefense.advanced_extractor": "Advanced Extractor",
+	"item.resourcedefense.resource_node_compass": "Resource Node Compass",
+	"entity.resourcedefense.extraction_core": "Extraction Core",
+	"entity.resourcedefense.debug_ghost": "Debug Ghost",
+	"entity.resourcedefense.debug_ghost_projectile": "Debug Ghost Bolt",
+	"gui.resourcedefense.extractor.node": "Node: %s",
+	"gui.resourcedefense.extractor.node.none": "None",
+	"gui.resourcedefense.extractor.node.oak_planks": "Oak Planks",
+	"gui.resourcedefense.extractor.activate": "Activate",
+	"gui.resourcedefense.extractor.preview.off": "Preview Zone",
+	"gui.resourcedefense.extractor.preview.on": "Hide Zone",
+	"gui.resourcedefense.extractor.wave.idle": "Wave: Idle",
+	"gui.resourcedefense.extractor.wave.active": "Wave: %s:%s",
+	"gui.resourcedefense.extractor.health": "Extractor HP: %s / %s",
+	"gui.resourcedefense.compass.title": "Resource Node Compass",
+	"gui.resourcedefense.compass.type": "Tracking: %s"
+}

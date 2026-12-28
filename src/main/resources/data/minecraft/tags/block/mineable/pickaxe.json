@@ -1,0 +1,7 @@
+{
+	"replace": false,
+	"values": [
+		"resourcedefense:basic_extractor",
+		"resourcedefense:advanced_extractor"
+	]
+}

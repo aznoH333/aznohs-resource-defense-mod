@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "resourcedefense",
+	"version": "${version}",
+	"name": "Resource Defense",
+	"description": "Find resource nodes, place extractors, and defend extraction sites against waves of enemies.",
+	"authors": [
+		"Jan"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"resourcedefense.ResourceDefense"
+		],
+		"client": [
+			"resourcedefense.client.ResourceDefenseClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
