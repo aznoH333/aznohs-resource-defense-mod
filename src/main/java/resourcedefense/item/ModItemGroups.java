@@ -17,6 +17,8 @@ public final class ModItemGroups {
 			output.accept(ModBlocks.OAK_PLANK_NODE);
 			output.accept(ModBlocks.BASIC_EXTRACTOR);
 			output.accept(ModBlocks.ADVANCED_EXTRACTOR);
+			output.accept(ModBlocks.STONE_TURRET_BASE);
+			output.accept(ModBlocks.STONE_GUARD_BASE);
 			output.accept(ModItems.RESOURCE_NODE_COMPASS);
 		})
 		.build();

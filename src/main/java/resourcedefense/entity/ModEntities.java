@@ -39,11 +39,35 @@ public final class ModEntities {
 			.build("debug_ghost_projectile")
 	);
 
+	public static final EntityType<StoneTurretEntity> STONE_TURRET = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("stone_turret"),
+		EntityType.Builder.<StoneTurretEntity>of(StoneTurretEntity::new, MobCategory.MISC)
+			.sized(0.6F, 1.99F)
+			.eyeHeight(1.74F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("stone_turret")
+	);
+
+	public static final EntityType<StoneGuardianEntity> STONE_GUARDIAN = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("stone_guardian"),
+		EntityType.Builder.<StoneGuardianEntity>of(StoneGuardianEntity::new, MobCategory.MISC)
+			.sized(0.6F, 1.99F)
+			.eyeHeight(1.74F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("stone_guardian")
+	);
+
 	private ModEntities() {
 	}
 
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(EXTRACTION_CORE, ExtractionCoreEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DEBUG_GHOST, DebugGhostEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(STONE_TURRET, StoneTurretEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(STONE_GUARDIAN, StoneGuardianEntity.createAttributes());
 	}
 }

@@ -40,6 +40,22 @@ public final class ModBlocks {
 		ExtractorTier.ADVANCED
 	);
 
+	public static final Block STONE_TURRET_BASE = new Block(
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(1.5F, 6.0F)
+			.sound(SoundType.STONE)
+			.requiresCorrectToolForDrops()
+	);
+
+	public static final Block STONE_GUARD_BASE = new Block(
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(1.5F, 6.0F)
+			.sound(SoundType.STONE)
+			.requiresCorrectToolForDrops()
+	);
+
 	private ModBlocks() {
 	}
 
@@ -47,6 +63,8 @@ public final class ModBlocks {
 		registerBlock("oak_plank_node", OAK_PLANK_NODE);
 		registerBlock("basic_extractor", BASIC_EXTRACTOR);
 		registerBlock("advanced_extractor", ADVANCED_EXTRACTOR);
+		registerBlock("stone_turret_base", STONE_TURRET_BASE);
+		registerBlock("stone_guard_base", STONE_GUARD_BASE);
 	}
 
 	private static void registerBlock(String name, Block block) {

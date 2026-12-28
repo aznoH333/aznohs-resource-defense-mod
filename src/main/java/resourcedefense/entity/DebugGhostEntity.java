@@ -477,6 +477,22 @@ public class DebugGhostEntity extends Mob {
 			}
 		}
 
+		for (StoneTurretEntity turret : serverLevel.getEntitiesOfClass(StoneTurretEntity.class, search, candidate -> candidate.isAlive() && candidate.getExtractorPos().equals(this.extractorPos))) {
+			double dist = this.distanceToSqr(turret);
+			if (dist < closestDist) {
+				closest = turret;
+				closestDist = dist;
+			}
+		}
+
+		for (StoneGuardianEntity guardian : serverLevel.getEntitiesOfClass(StoneGuardianEntity.class, search, candidate -> candidate.isAlive() && candidate.getExtractorPos().equals(this.extractorPos))) {
+			double dist = this.distanceToSqr(guardian);
+			if (dist < closestDist) {
+				closest = guardian;
+				closestDist = dist;
+			}
+		}
+
 		return closest;
 	}
 

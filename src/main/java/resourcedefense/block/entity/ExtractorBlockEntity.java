@@ -23,6 +23,7 @@ import resourcedefense.block.ExtractorBlock;
 import resourcedefense.block.ModBlockEntities;
 import resourcedefense.entity.ExtractionCoreEntity;
 import resourcedefense.entity.ModEntities;
+import resourcedefense.event.DefensePowerer;
 import resourcedefense.event.ExtractionEventTracker;
 import resourcedefense.event.ExtractionZone;
 import resourcedefense.event.GhostSpawner;
@@ -40,7 +41,8 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 	public static final int DATA_POS_Y = 4;
 	public static final int DATA_POS_Z = 5;
 	public static final int DATA_TIER = 6;
-	public static final int DATA_COUNT = 7;
+	public static final int DATA_MAX_POWERED = 7;
+	public static final int DATA_COUNT = 8;
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 	private int waveRemainingTicks;
@@ -62,6 +64,7 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 				case DATA_POS_Y -> ExtractorBlockEntity.this.worldPosition.getY();
 				case DATA_POS_Z -> ExtractorBlockEntity.this.worldPosition.getZ();
 				case DATA_TIER -> ExtractorBlockEntity.this.getTier().id();
+				case DATA_MAX_POWERED -> ExtractorBlockEntity.this.getTier().maxPoweredBlocks();
 				default -> 0;
 			};
 		}
@@ -181,6 +184,7 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		this.coreId = core.getUUID();
 		core.setWaveRemainingTicks(this.waveRemainingTicks);
 		ExtractionEventTracker.start(serverLevel, this.worldPosition, tier, core.getUUID());
+		DefensePowerer.powerBases(serverLevel, this.worldPosition, tier);
 		this.setChanged();
 		return true;
 	}

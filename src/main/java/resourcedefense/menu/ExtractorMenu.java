@@ -74,6 +74,10 @@ public class ExtractorMenu extends AbstractContainerMenu {
 		return ExtractorTier.byId(this.data.get(ExtractorBlockEntity.DATA_TIER));
 	}
 
+	public int getMaxPoweredBlocks() {
+		return this.data.get(ExtractorBlockEntity.DATA_MAX_POWERED);
+	}
+
 	public boolean canActivate() {
 		return this.getNodeType().isPresent() && !this.isWaveActive();
 	}

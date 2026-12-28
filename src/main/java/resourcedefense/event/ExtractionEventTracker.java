@@ -16,6 +16,8 @@ import org.jetbrains.annotations.Nullable;
 import resourcedefense.entity.DebugGhostEntity;
 import resourcedefense.entity.DebugGhostProjectile;
 import resourcedefense.entity.ExtractionCoreEntity;
+import resourcedefense.entity.StoneGuardianEntity;
+import resourcedefense.entity.StoneTurretEntity;
 import resourcedefense.extractor.ExtractorTier;
 
 public final class ExtractionEventTracker {
@@ -94,6 +96,8 @@ public final class ExtractionEventTracker {
 		leftovers.addAll(level.getEntitiesOfClass(DebugGhostEntity.class, zone.aabb().inflate(16.0), ghost -> ghost.getExtractorPos().equals(zone.extractorPos())));
 		leftovers.addAll(level.getEntitiesOfClass(DebugGhostProjectile.class, zone.aabb().inflate(16.0), projectile -> projectile.getExtractorPos().equals(zone.extractorPos())));
 		leftovers.addAll(level.getEntitiesOfClass(ExtractionCoreEntity.class, zone.aabb().inflate(4.0), core -> core.getExtractorPos().equals(zone.extractorPos())));
+		leftovers.addAll(level.getEntitiesOfClass(StoneTurretEntity.class, zone.aabb().inflate(16.0), turret -> turret.getExtractorPos().equals(zone.extractorPos())));
+		leftovers.addAll(level.getEntitiesOfClass(StoneGuardianEntity.class, zone.aabb().inflate(16.0), guardian -> guardian.getExtractorPos().equals(zone.extractorPos())));
 		for (Entity entity : leftovers) {
 			entity.discard();
 		}

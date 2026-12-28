@@ -103,6 +103,14 @@ public class ExtractorScreen extends AbstractContainerScreen<ExtractorMenu> {
 			waveText = Component.translatable("gui.resourcedefense.extractor.wave.idle");
 		}
 		graphics.drawString(this.font, waveText, 8, 36, 0x404040, false);
+		graphics.drawString(
+			this.font,
+			Component.translatable("gui.resourcedefense.extractor.power", this.menu.getMaxPoweredBlocks()),
+			8,
+			48,
+			0x404040,
+			false
+		);
 	}
 
 	@Override

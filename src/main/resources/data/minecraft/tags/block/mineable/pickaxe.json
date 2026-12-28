@@ -2,6 +2,8 @@
 	"replace": false,
 	"values": [
 		"resourcedefense:basic_extractor",
-		"resourcedefense:advanced_extractor"
+		"resourcedefense:advanced_extractor",
+		"resourcedefense:stone_turret_base",
+		"resourcedefense:stone_guard_base"
 	]
 }
