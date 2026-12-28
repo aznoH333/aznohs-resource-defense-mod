@@ -4,13 +4,13 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,6 +31,7 @@ public class DebugGhostEntity extends Mob {
 	public static final double MOVE_SPEED = 2.0 / 20.0;
 	public static final double CLIMB_SPEED = 1.0 / 20.0;
 	public static final double VERTICAL_FOLLOW_SPEED = 2.0 / 20.0;
+	public static final double FALL_SPEED = 4.0 / 20.0;
 	public static final double ATTACK_RANGE = 5.0;
 	public static final int AI_INTERVAL = 10;
 	public static final int ATTACK_COOLDOWN_TICKS = 20;
@@ -82,6 +83,7 @@ public class DebugGhostEntity extends Mob {
 		this.noPhysics = this.getTraversalMode() != GhostTraversalMode.NORMAL;
 
 		if (this.level().isClientSide) {
+			this.updateAnimationState();
 			this.spawnModeParticles();
 			return;
 		}
@@ -96,14 +98,19 @@ public class DebugGhostEntity extends Mob {
 
 		this.applyModeMovement();
 		this.moveWithCustomMotion();
+		this.updateAnimationState();
+	}
+
+	private void updateAnimationState() {
+		this.calculateEntityAnimation(false);
+		this.updateSwingTime();
 	}
 
 	private void spawnModeParticles() {
-		ParticleOptions particle = switch (this.getTraversalMode()) {
-			case CLIMB -> CLIMB_PARTICLE;
-			case CHEAT -> CHEAT_PARTICLE;
-			case NORMAL -> ParticleTypes.SMOKE;
-		};
+		if (this.getTraversalMode() == GhostTraversalMode.NORMAL) {
+			return;
+		}
+		ParticleOptions particle = this.getTraversalMode() == GhostTraversalMode.CHEAT ? CHEAT_PARTICLE : CLIMB_PARTICLE;
 		for (int i = 0; i < 3; i++) {
 			this.level().addParticle(
 				particle,
@@ -127,7 +134,7 @@ public class DebugGhostEntity extends Mob {
 		}
 
 		this.targetId = target.getUUID();
-		this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+		this.faceTarget(target);
 
 		if (this.distanceTo(target) <= ATTACK_RANGE) {
 			this.setDeltaMovement(Vec3.ZERO);
@@ -157,6 +164,7 @@ public class DebugGhostEntity extends Mob {
 			this.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
+		this.faceTarget(target);
 		if (this.distanceTo(target) <= ATTACK_RANGE) {
 			this.setDeltaMovement(Vec3.ZERO);
 			return;
@@ -188,12 +196,16 @@ public class DebugGhostEntity extends Mob {
 
 		double destinationY = this.climbDestinationY(target);
 		double dy = destinationY - this.getY();
-		if (Math.abs(dy) > 0.05) {
-			this.setDeltaMovement(0.0, Math.signum(dy) * CLIMB_SPEED, 0.0);
+		if (dy > 0.05) {
+			this.setDeltaMovement(0.0, CLIMB_SPEED, 0.0);
 			return;
 		}
 
-		this.setPos(this.getX(), destinationY, this.getZ());
+		this.setPos(this.getX(), Math.max(this.getY(), destinationY), this.getZ());
+		this.moveHorizontallyToward(target);
+	}
+
+	private void moveHorizontallyToward(LivingEntity target) {
 		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
 		if (horizontal.lengthSqr() > 1.0E-4) {
 			this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
@@ -213,10 +225,8 @@ public class DebugGhostEntity extends Mob {
 			vertical = VERTICAL_FOLLOW_SPEED;
 		} else if (step == 1 && this.getY() < ahead - 0.01) {
 			vertical = VERTICAL_FOLLOW_SPEED;
-		} else if (step == -1 && this.getY() > ahead + 0.01 && !this.hasGroundBelow()) {
-			vertical = -VERTICAL_FOLLOW_SPEED;
 		} else if (!this.hasGroundBelow()) {
-			vertical = -VERTICAL_FOLLOW_SPEED;
+			vertical = -FALL_SPEED;
 		} else if (current != Integer.MIN_VALUE && this.getY() < current - 0.01) {
 			vertical = VERTICAL_FOLLOW_SPEED;
 		} else {
@@ -229,9 +239,9 @@ public class DebugGhostEntity extends Mob {
 		int current = this.groundHeightAt(this.getX(), this.getZ());
 		int ahead = this.groundHeightAhead(target);
 		if (current == Integer.MIN_VALUE || ahead == Integer.MIN_VALUE) {
-			return true;
+			return false;
 		}
-		return Math.abs(ahead - current) >= 2;
+		return ahead - current >= 2;
 	}
 
 	private boolean shouldStayInClimb(LivingEntity target) {
@@ -340,8 +350,18 @@ public class DebugGhostEntity extends Mob {
 		}
 		if (this.canOccupyAt(nextX, nextY + motion.y, nextZ)) {
 			nextY += motion.y;
+		} else if (motion.y < 0.0) {
+			nextY = this.settleDown(nextX, nextY, nextZ, nextY + motion.y);
 		}
 		this.setPos(nextX, nextY, nextZ);
+	}
+
+	private double settleDown(double x, double y, double z, double targetY) {
+		double settledY = y;
+		while (settledY - 0.05 >= targetY && this.canOccupyAt(x, settledY - 0.05, z)) {
+			settledY -= 0.05;
+		}
+		return settledY;
 	}
 
 	private double findStepUpY(double dx, double dz) {
@@ -434,6 +454,19 @@ public class DebugGhostEntity extends Mob {
 		projectile.setDeltaMovement(direction);
 		this.level().addFreshEntity(projectile);
 		ExtractionEventTracker.track(this.level(), this.extractorPos, projectile.getUUID());
+		this.swing(InteractionHand.MAIN_HAND);
+	}
+
+	private void faceTarget(LivingEntity target) {
+		double dx = target.getX() - this.getX();
+		double dz = target.getZ() - this.getZ();
+		if (dx * dx + dz * dz < 1.0E-6) {
+			return;
+		}
+		float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+		this.setYRot(yaw);
+		this.setYBodyRot(yaw);
+		this.setYHeadRot(yaw);
 	}
 
 	@Override

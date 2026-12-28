@@ -22,7 +22,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("debug_ghost"),
 		EntityType.Builder.<DebugGhostEntity>of(DebugGhostEntity::new, MobCategory.MONSTER)
-			.sized(0.6F, 1.2F)
+			.sized(0.6F, 1.95F)
+			.eyeHeight(1.74F)
 			.clientTrackingRange(10)
 			.fireImmune()
 			.build("debug_ghost")

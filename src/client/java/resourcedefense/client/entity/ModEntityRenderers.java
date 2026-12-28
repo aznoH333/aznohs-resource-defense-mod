@@ -9,7 +9,7 @@ public final class ModEntityRenderers {
 	}
 
 	public static void register() {
-		EntityRendererRegistry.register(ModEntities.DEBUG_GHOST, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.DEBUG_GHOST, DebugGhostRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DEBUG_GHOST_PROJECTILE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.EXTRACTION_CORE, ExtractionCoreRenderer::new);
 	}
