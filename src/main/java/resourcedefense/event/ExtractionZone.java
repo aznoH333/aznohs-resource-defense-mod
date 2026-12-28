@@ -2,6 +2,7 @@ package resourcedefense.event;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import resourcedefense.extractor.ExtractorTier;
 
 public record ExtractionZone(BlockPos extractorPos, int sizeX, int sizeY, int sizeZ) {
@@ -41,6 +42,20 @@ public record ExtractionZone(BlockPos extractorPos, int sizeX, int sizeY, int si
 		return pos.getX() >= this.minX() && pos.getX() < this.maxX()
 			&& pos.getY() >= this.minY() && pos.getY() < this.maxY()
 			&& pos.getZ() >= this.minZ() && pos.getZ() < this.maxZ();
+	}
+
+	public boolean contains(Vec3 pos) {
+		return this.contains(pos.x, pos.y, pos.z);
+	}
+
+	public boolean contains(double x, double y, double z) {
+		return x >= this.minX() && x < this.maxX()
+			&& y >= this.minY() && y < this.maxY()
+			&& z >= this.minZ() && z < this.maxZ();
+	}
+
+	public boolean wouldLeave(Vec3 nextPos) {
+		return !this.contains(nextPos);
 	}
 
 	public boolean isOnBoundary(BlockPos pos) {

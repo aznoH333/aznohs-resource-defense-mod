@@ -2,32 +2,42 @@ package resourcedefense.entity;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import resourcedefense.event.ExtractionEventTracker;
 import resourcedefense.event.ExtractionZone;
 
 public class DebugGhostEntity extends Mob {
 	public static final double MOVE_SPEED = 2.0 / 20.0;
+	public static final double CLIMB_SPEED = 1.0 / 20.0;
 	public static final double VERTICAL_FOLLOW_SPEED = 2.0 / 20.0;
 	public static final double ATTACK_RANGE = 5.0;
-	public static final double EXTRACTOR_FREE_MOVE_RANGE = 5.0;
 	public static final int AI_INTERVAL = 10;
 	public static final int ATTACK_COOLDOWN_TICKS = 20;
+
+	private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(DebugGhostEntity.class, EntityDataSerializers.INT);
+	private static final DustParticleOptions CLIMB_PARTICLE = new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.15F), 1.0F);
+	private static final DustParticleOptions CHEAT_PARTICLE = new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.15F), 1.0F);
 
 	private BlockPos extractorPos = BlockPos.ZERO;
 	@Nullable
@@ -38,7 +48,7 @@ public class DebugGhostEntity extends Mob {
 		super(type, level);
 		this.setNoAi(true);
 		this.setNoGravity(true);
-		this.noPhysics = true;
+		this.noPhysics = false;
 		this.setPersistenceRequired();
 	}
 
@@ -57,24 +67,22 @@ public class DebugGhostEntity extends Mob {
 		return this.extractorPos;
 	}
 
+	public GhostTraversalMode getTraversalMode() {
+		return GhostTraversalMode.byId(this.entityData.get(DATA_MODE));
+	}
+
+	private void setTraversalMode(GhostTraversalMode mode) {
+		this.entityData.set(DATA_MODE, mode.id());
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
-		this.noPhysics = true;
 		this.setNoGravity(true);
+		this.noPhysics = this.getTraversalMode() != GhostTraversalMode.NORMAL;
 
 		if (this.level().isClientSide) {
-			for (int i = 0; i < 3; i++) {
-				this.level().addParticle(
-					ParticleTypes.SMOKE,
-					this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
-					this.getY() + this.random.nextDouble() * 0.8,
-					this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
-					0.0,
-					0.01,
-					0.0
-				);
-			}
+			this.spawnModeParticles();
 			return;
 		}
 
@@ -86,8 +94,27 @@ public class DebugGhostEntity extends Mob {
 			this.updateAi();
 		}
 
-		this.applyGroundFollow();
+		this.applyModeMovement();
 		this.moveWithCustomMotion();
+	}
+
+	private void spawnModeParticles() {
+		ParticleOptions particle = switch (this.getTraversalMode()) {
+			case CLIMB -> CLIMB_PARTICLE;
+			case CHEAT -> CHEAT_PARTICLE;
+			case NORMAL -> ParticleTypes.SMOKE;
+		};
+		for (int i = 0; i < 3; i++) {
+			this.level().addParticle(
+				particle,
+				this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
+				this.getY() + this.random.nextDouble() * 0.8,
+				this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
+				0.0,
+				0.01,
+				0.0
+			);
+		}
 	}
 
 	private void updateAi() {
@@ -95,51 +122,242 @@ public class DebugGhostEntity extends Mob {
 		if (target == null) {
 			this.setDeltaMovement(Vec3.ZERO);
 			this.targetId = null;
+			this.setTraversalMode(GhostTraversalMode.NORMAL);
 			return;
 		}
 
 		this.targetId = target.getUUID();
 		this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-		double distance = this.distanceTo(target);
-		boolean freeMove = this.isNearExtractor();
-		if (distance > ATTACK_RANGE) {
-			Vec3 direction = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0)
-				.subtract(this.position().add(0.0, this.getBbHeight() * 0.5, 0.0));
-			if (direction.lengthSqr() > 1.0E-6) {
-				if (freeMove) {
-					this.setDeltaMovement(direction.normalize().scale(MOVE_SPEED));
-				} else {
-					Vec3 horizontal = new Vec3(direction.x, 0.0, direction.z);
-					if (horizontal.lengthSqr() > 1.0E-6) {
-						this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
-					} else {
-						this.setDeltaMovement(Vec3.ZERO);
-					}
-				}
-			}
+
+		if (this.distanceTo(target) <= ATTACK_RANGE) {
+			this.setDeltaMovement(Vec3.ZERO);
+			this.setTraversalMode(GhostTraversalMode.NORMAL);
+			this.tryShoot(target);
+			return;
+		}
+
+		if (this.horizontalDistanceTo(target) <= ATTACK_RANGE) {
+			this.snapIntoAttackRange(target);
+			this.setDeltaMovement(Vec3.ZERO);
+			this.setTraversalMode(GhostTraversalMode.NORMAL);
+			this.tryShoot(target);
+			return;
+		}
+
+		if (this.shouldStayInClimb(target)) {
+			this.setTraversalMode(GhostTraversalMode.CLIMB);
+		} else {
+			this.setTraversalMode(GhostTraversalMode.NORMAL);
+		}
+	}
+
+	private void applyModeMovement() {
+		LivingEntity target = this.findCurrentTarget();
+		if (target == null) {
+			this.setDeltaMovement(Vec3.ZERO);
+			return;
+		}
+		if (this.distanceTo(target) <= ATTACK_RANGE) {
+			this.setDeltaMovement(Vec3.ZERO);
+			return;
+		}
+
+		if (this.getTraversalMode() == GhostTraversalMode.CLIMB) {
+			this.applyClimbMovement(target);
+		} else {
+			this.applyNormalMovement(target);
+		}
+	}
+
+	private void applyNormalMovement(LivingEntity target) {
+		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+		if (horizontal.lengthSqr() > 1.0E-4) {
+			this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
 		} else {
 			this.setDeltaMovement(Vec3.ZERO);
-			if (this.attackCooldown <= 0 && !this.isInsideBlock()) {
-				this.shootAt(target);
-				this.attackCooldown = ATTACK_COOLDOWN_TICKS;
-			}
+		}
+		this.applyGroundFollow();
+	}
+
+	private void applyClimbMovement(LivingEntity target) {
+		if (!this.shouldStayInClimb(target)) {
+			this.setTraversalMode(GhostTraversalMode.NORMAL);
+			this.applyNormalMovement(target);
+			return;
+		}
+
+		double destinationY = this.climbDestinationY(target);
+		double dy = destinationY - this.getY();
+		if (Math.abs(dy) > 0.05) {
+			this.setDeltaMovement(0.0, Math.signum(dy) * CLIMB_SPEED, 0.0);
+			return;
+		}
+
+		this.setPos(this.getX(), destinationY, this.getZ());
+		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+		if (horizontal.lengthSqr() > 1.0E-4) {
+			this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
+		} else {
+			this.setDeltaMovement(Vec3.ZERO);
 		}
 	}
 
 	private void applyGroundFollow() {
-		if (this.isNearExtractor()) {
-			return;
-		}
-
 		Vec3 motion = this.getDeltaMovement();
-		double vertical = this.isInsideBlock() ? VERTICAL_FOLLOW_SPEED : -VERTICAL_FOLLOW_SPEED;
+		double vertical;
+		int ahead = this.groundHeightAhead(this.findCurrentTarget());
+		int current = this.groundHeightAt(this.getX(), this.getZ());
+		int step = ahead != Integer.MIN_VALUE && current != Integer.MIN_VALUE ? ahead - current : 0;
+
+		if (this.isInsideBlock()) {
+			vertical = VERTICAL_FOLLOW_SPEED;
+		} else if (step == 1 && this.getY() < ahead - 0.01) {
+			vertical = VERTICAL_FOLLOW_SPEED;
+		} else if (step == -1 && this.getY() > ahead + 0.01 && !this.hasGroundBelow()) {
+			vertical = -VERTICAL_FOLLOW_SPEED;
+		} else if (!this.hasGroundBelow()) {
+			vertical = -VERTICAL_FOLLOW_SPEED;
+		} else if (current != Integer.MIN_VALUE && this.getY() < current - 0.01) {
+			vertical = VERTICAL_FOLLOW_SPEED;
+		} else {
+			vertical = 0.0;
+		}
 		this.setDeltaMovement(motion.x, vertical, motion.z);
 	}
 
-	private boolean isNearExtractor() {
-		double dx = this.getX() - (this.extractorPos.getX() + 0.5);
-		double dz = this.getZ() - (this.extractorPos.getZ() + 0.5);
-		return dx * dx + dz * dz <= EXTRACTOR_FREE_MOVE_RANGE * EXTRACTOR_FREE_MOVE_RANGE;
+	private boolean shouldClimb(LivingEntity target) {
+		int current = this.groundHeightAt(this.getX(), this.getZ());
+		int ahead = this.groundHeightAhead(target);
+		if (current == Integer.MIN_VALUE || ahead == Integer.MIN_VALUE) {
+			return true;
+		}
+		return Math.abs(ahead - current) >= 2;
+	}
+
+	private boolean shouldStayInClimb(LivingEntity target) {
+		if (this.shouldClimb(target)) {
+			return true;
+		}
+		if (this.getTraversalMode() != GhostTraversalMode.CLIMB) {
+			return false;
+		}
+		return this.isInsideBlock() || !this.hasGroundBelow();
+	}
+
+	private double climbDestinationY(LivingEntity target) {
+		int aheadGround = this.groundHeightAhead(target);
+		return aheadGround != Integer.MIN_VALUE ? aheadGround : target.getY();
+	}
+
+	private int groundHeightAhead(@Nullable LivingEntity target) {
+		if (target == null) {
+			return this.groundHeightAt(this.getX(), this.getZ());
+		}
+		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+		if (horizontal.lengthSqr() < 1.0E-4) {
+			return this.groundHeightAt(this.getX(), this.getZ());
+		}
+		Vec3 step = horizontal.normalize();
+		return this.groundHeightAt(this.getX() + step.x, this.getZ() + step.z);
+	}
+
+	private int groundHeightAt(double x, double z) {
+		int startY = Mth.floor(this.getY()) + 2;
+		int minY = this.level().getMinBuildHeight();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int y = startY; y >= minY; y--) {
+			cursor.set(Mth.floor(x), y, Mth.floor(z));
+			if (this.hasCollision(cursor)) {
+				return y + 1;
+			}
+		}
+		return Integer.MIN_VALUE;
+	}
+
+	private boolean hasGroundBelow() {
+		AABB feet = this.getBoundingBox().move(0.0, -0.08, 0.0).deflate(0.05, 0.0, 0.05);
+		return !this.level().noCollision(this, feet);
+	}
+
+	private boolean hasCollision(BlockPos pos) {
+		BlockState state = this.level().getBlockState(pos);
+		return !state.getCollisionShape(this.level(), pos).isEmpty();
+	}
+
+	private void snapIntoAttackRange(LivingEntity target) {
+		Vec3 targetPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+		Vec3 ghostPos = this.position().add(0.0, this.getBbHeight() * 0.5, 0.0);
+		Vec3 offset = ghostPos.subtract(targetPos);
+		if (offset.lengthSqr() < 1.0E-6) {
+			offset = new Vec3(0.0, -1.0, 0.0);
+		}
+		Vec3 snappedCenter = targetPos.add(offset.normalize().scale(ATTACK_RANGE));
+		this.setPos(snappedCenter.x, snappedCenter.y - this.getBbHeight() * 0.5, snappedCenter.z);
+	}
+
+	private void tryShoot(LivingEntity target) {
+		if (this.attackCooldown <= 0 && !this.isInsideBlock() && this.distanceTo(target) <= ATTACK_RANGE) {
+			this.shootAt(target);
+			this.attackCooldown = ATTACK_COOLDOWN_TICKS;
+		}
+	}
+
+	private double horizontalDistanceTo(LivingEntity target) {
+		double dx = target.getX() - this.getX();
+		double dz = target.getZ() - this.getZ();
+		return Math.sqrt(dx * dx + dz * dz);
+	}
+
+	private void moveWithCustomMotion() {
+		Vec3 motion = this.getDeltaMovement();
+		if (motion.lengthSqr() <= 0.0) {
+			return;
+		}
+
+		if (this.getTraversalMode() != GhostTraversalMode.NORMAL) {
+			this.setPos(this.getX() + motion.x, this.getY() + motion.y, this.getZ() + motion.z);
+			return;
+		}
+
+		double nextX = this.getX();
+		double nextY = this.getY();
+		double nextZ = this.getZ();
+		boolean blockedX = motion.x != 0.0 && !this.canOccupyAt(this.getX() + motion.x, this.getY(), this.getZ());
+		boolean blockedZ = motion.z != 0.0 && !this.canOccupyAt(this.getX(), this.getY(), this.getZ() + motion.z);
+
+		if (blockedX || blockedZ) {
+			double stepY = this.findStepUpY(motion.x, motion.z);
+			if (!Double.isNaN(stepY)) {
+				nextY = stepY;
+			}
+		}
+
+		if (this.canOccupyAt(this.getX() + motion.x, nextY, this.getZ())) {
+			nextX += motion.x;
+		}
+		if (this.canOccupyAt(nextX, nextY, this.getZ() + motion.z)) {
+			nextZ += motion.z;
+		}
+		if (this.canOccupyAt(nextX, nextY + motion.y, nextZ)) {
+			nextY += motion.y;
+		}
+		this.setPos(nextX, nextY, nextZ);
+	}
+
+	private double findStepUpY(double dx, double dz) {
+		for (double step = 0.1; step <= 1.05; step += 0.1) {
+			double candidateY = this.getY() + step;
+			if (this.canOccupyAt(this.getX(), candidateY, this.getZ())
+				&& this.canOccupyAt(this.getX() + dx, candidateY, this.getZ() + dz)) {
+				return candidateY;
+			}
+		}
+		return Double.NaN;
+	}
+
+	private boolean canOccupyAt(double x, double y, double z) {
+		AABB box = this.getBoundingBox().move(x - this.getX(), y - this.getY(), z - this.getZ()).deflate(0.02);
+		return this.level().noCollision(this, box);
 	}
 
 	private boolean isInsideBlock() {
@@ -152,19 +370,23 @@ public class DebugGhostEntity extends Mob {
 			Mth.floor(box.maxY),
 			Mth.floor(box.maxZ)
 		)) {
-			BlockState state = this.level().getBlockState(pos);
-			if (!state.getCollisionShape(this.level(), pos).isEmpty()) {
+			if (this.hasCollision(pos)) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	private void moveWithCustomMotion() {
-		Vec3 motion = this.getDeltaMovement();
-		if (motion.lengthSqr() > 0.0) {
-			this.setPos(this.getX() + motion.x, this.getY() + motion.y, this.getZ() + motion.z);
+	@Nullable
+	private LivingEntity findCurrentTarget() {
+		if (this.targetId == null || !(this.level() instanceof ServerLevel serverLevel)) {
+			return this.findClosestTarget();
 		}
+		Entity entity = serverLevel.getEntity(this.targetId);
+		if (entity instanceof LivingEntity living && living.isAlive()) {
+			return living;
+		}
+		return this.findClosestTarget();
 	}
 
 	@Nullable
@@ -220,8 +442,9 @@ public class DebugGhostEntity extends Mob {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
+		builder.define(DATA_MODE, GhostTraversalMode.NORMAL.id());
 	}
 
 	@Override
@@ -230,6 +453,7 @@ public class DebugGhostEntity extends Mob {
 		tag.putInt("ExtractorX", this.extractorPos.getX());
 		tag.putInt("ExtractorY", this.extractorPos.getY());
 		tag.putInt("ExtractorZ", this.extractorPos.getZ());
+		tag.putInt("TraversalMode", this.getTraversalMode().id());
 		if (this.targetId != null) {
 			tag.putUUID("Target", this.targetId);
 		}
@@ -239,6 +463,7 @@ public class DebugGhostEntity extends Mob {
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		this.extractorPos = new BlockPos(tag.getInt("ExtractorX"), tag.getInt("ExtractorY"), tag.getInt("ExtractorZ"));
+		this.setTraversalMode(GhostTraversalMode.byId(tag.getInt("TraversalMode")));
 		if (tag.hasUUID("Target")) {
 			this.targetId = tag.getUUID("Target");
 		}
