@@ -1,5 +1,6 @@
 package resourcedefense.entity;
 
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -44,6 +45,8 @@ public class DebugGhostEntity extends Mob {
 	@Nullable
 	private UUID targetId;
 	private int attackCooldown;
+	private List<Vec3> path = List.of();
+	private int pathIndex;
 
 	public DebugGhostEntity(EntityType<? extends DebugGhostEntity> type, Level level) {
 		super(type, level);
@@ -129,6 +132,7 @@ public class DebugGhostEntity extends Mob {
 		if (target == null) {
 			this.setDeltaMovement(Vec3.ZERO);
 			this.targetId = null;
+			this.clearPath();
 			this.setTraversalMode(GhostTraversalMode.NORMAL);
 			return;
 		}
@@ -138,6 +142,7 @@ public class DebugGhostEntity extends Mob {
 
 		if (this.distanceTo(target) <= ATTACK_RANGE) {
 			this.setDeltaMovement(Vec3.ZERO);
+			this.clearPath();
 			this.setTraversalMode(GhostTraversalMode.NORMAL);
 			this.tryShoot(target);
 			return;
@@ -146,12 +151,14 @@ public class DebugGhostEntity extends Mob {
 		if (this.horizontalDistanceTo(target) <= ATTACK_RANGE) {
 			this.snapIntoAttackRange(target);
 			this.setDeltaMovement(Vec3.ZERO);
+			this.clearPath();
 			this.setTraversalMode(GhostTraversalMode.NORMAL);
 			this.tryShoot(target);
 			return;
 		}
 
-		if (this.shouldStayInClimb(target)) {
+		this.repath(target);
+		if (this.shouldStayInClimb()) {
 			this.setTraversalMode(GhostTraversalMode.CLIMB);
 		} else {
 			this.setTraversalMode(GhostTraversalMode.NORMAL);
@@ -164,37 +171,33 @@ public class DebugGhostEntity extends Mob {
 			this.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
-		this.faceTarget(target);
+		Vec3 steer = this.steeringPoint(target);
+		this.facePosition(steer.x, steer.z);
 		if (this.distanceTo(target) <= ATTACK_RANGE) {
 			this.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
 
 		if (this.getTraversalMode() == GhostTraversalMode.CLIMB) {
-			this.applyClimbMovement(target);
+			this.applyClimbMovement(steer);
 		} else {
-			this.applyNormalMovement(target);
+			this.applyNormalMovement(steer);
 		}
 	}
 
-	private void applyNormalMovement(LivingEntity target) {
-		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
-		if (horizontal.lengthSqr() > 1.0E-4) {
-			this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
-		} else {
-			this.setDeltaMovement(Vec3.ZERO);
-		}
+	private void applyNormalMovement(Vec3 steer) {
+		this.moveHorizontallyToward(steer);
 		this.applyGroundFollow();
 	}
 
-	private void applyClimbMovement(LivingEntity target) {
-		if (!this.shouldStayInClimb(target)) {
+	private void applyClimbMovement(Vec3 steer) {
+		if (!this.shouldStayInClimb()) {
 			this.setTraversalMode(GhostTraversalMode.NORMAL);
-			this.applyNormalMovement(target);
+			this.applyNormalMovement(steer);
 			return;
 		}
 
-		double destinationY = this.climbDestinationY(target);
+		double destinationY = this.climbDestinationY(steer);
 		double dy = destinationY - this.getY();
 		if (dy > 0.05) {
 			this.setDeltaMovement(0.0, CLIMB_SPEED, 0.0);
@@ -202,11 +205,11 @@ public class DebugGhostEntity extends Mob {
 		}
 
 		this.setPos(this.getX(), Math.max(this.getY(), destinationY), this.getZ());
-		this.moveHorizontallyToward(target);
+		this.moveHorizontallyToward(steer);
 	}
 
-	private void moveHorizontallyToward(LivingEntity target) {
-		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+	private void moveHorizontallyToward(Vec3 steer) {
+		Vec3 horizontal = new Vec3(steer.x - this.getX(), 0.0, steer.z - this.getZ());
 		if (horizontal.lengthSqr() > 1.0E-4) {
 			this.setDeltaMovement(horizontal.normalize().scale(MOVE_SPEED));
 		} else {
@@ -217,7 +220,7 @@ public class DebugGhostEntity extends Mob {
 	private void applyGroundFollow() {
 		Vec3 motion = this.getDeltaMovement();
 		double vertical;
-		int ahead = this.groundHeightAhead(this.findCurrentTarget());
+		int ahead = this.groundHeightAhead(this.getDeltaMovement());
 		int current = this.groundHeightAt(this.getX(), this.getZ());
 		int step = ahead != Integer.MIN_VALUE && current != Integer.MIN_VALUE ? ahead - current : 0;
 
@@ -235,17 +238,17 @@ public class DebugGhostEntity extends Mob {
 		this.setDeltaMovement(motion.x, vertical, motion.z);
 	}
 
-	private boolean shouldClimb(LivingEntity target) {
+	private boolean shouldClimb() {
 		int current = this.groundHeightAt(this.getX(), this.getZ());
-		int ahead = this.groundHeightAhead(target);
+		int ahead = this.groundHeightAhead(this.steeringDirection());
 		if (current == Integer.MIN_VALUE || ahead == Integer.MIN_VALUE) {
 			return false;
 		}
 		return ahead - current >= 2;
 	}
 
-	private boolean shouldStayInClimb(LivingEntity target) {
-		if (this.shouldClimb(target)) {
+	private boolean shouldStayInClimb() {
+		if (this.shouldClimb()) {
 			return true;
 		}
 		if (this.getTraversalMode() != GhostTraversalMode.CLIMB) {
@@ -254,21 +257,61 @@ public class DebugGhostEntity extends Mob {
 		return this.isInsideBlock() || !this.hasGroundBelow();
 	}
 
-	private double climbDestinationY(LivingEntity target) {
-		int aheadGround = this.groundHeightAhead(target);
-		return aheadGround != Integer.MIN_VALUE ? aheadGround : target.getY();
+	private double climbDestinationY(Vec3 steer) {
+		int aheadGround = this.groundHeightAhead(new Vec3(steer.x - this.getX(), 0.0, steer.z - this.getZ()));
+		return aheadGround != Integer.MIN_VALUE ? aheadGround : steer.y;
 	}
 
-	private int groundHeightAhead(@Nullable LivingEntity target) {
-		if (target == null) {
-			return this.groundHeightAt(this.getX(), this.getZ());
-		}
-		Vec3 horizontal = new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+	private int groundHeightAhead(Vec3 direction) {
+		Vec3 horizontal = new Vec3(direction.x, 0.0, direction.z);
 		if (horizontal.lengthSqr() < 1.0E-4) {
 			return this.groundHeightAt(this.getX(), this.getZ());
 		}
 		Vec3 step = horizontal.normalize();
 		return this.groundHeightAt(this.getX() + step.x, this.getZ() + step.z);
+	}
+
+	private void repath(LivingEntity target) {
+		this.path = GhostPathfinder.findPath(this.level(), this, target);
+		this.pathIndex = 0;
+		this.advancePath();
+	}
+
+	private void clearPath() {
+		this.path = List.of();
+		this.pathIndex = 0;
+	}
+
+	private Vec3 steeringPoint(LivingEntity target) {
+		this.advancePath();
+		if (this.pathIndex < this.path.size()) {
+			return this.path.get(this.pathIndex);
+		}
+		return target.position();
+	}
+
+	private Vec3 steeringDirection() {
+		if (this.pathIndex < this.path.size()) {
+			Vec3 waypoint = this.path.get(this.pathIndex);
+			return new Vec3(waypoint.x - this.getX(), 0.0, waypoint.z - this.getZ());
+		}
+		LivingEntity target = this.findCurrentTarget();
+		if (target != null) {
+			return new Vec3(target.getX() - this.getX(), 0.0, target.getZ() - this.getZ());
+		}
+		return this.getDeltaMovement();
+	}
+
+	private void advancePath() {
+		while (this.pathIndex < this.path.size()) {
+			Vec3 waypoint = this.path.get(this.pathIndex);
+			double dx = waypoint.x - this.getX();
+			double dz = waypoint.z - this.getZ();
+			if (dx * dx + dz * dz > 0.35 * 0.35) {
+				return;
+			}
+			this.pathIndex++;
+		}
 	}
 
 	private int groundHeightAt(double x, double z) {
@@ -458,8 +501,12 @@ public class DebugGhostEntity extends Mob {
 	}
 
 	private void faceTarget(LivingEntity target) {
-		double dx = target.getX() - this.getX();
-		double dz = target.getZ() - this.getZ();
+		this.facePosition(target.getX(), target.getZ());
+	}
+
+	private void facePosition(double x, double z) {
+		double dx = x - this.getX();
+		double dz = z - this.getZ();
 		if (dx * dx + dz * dz < 1.0E-6) {
 			return;
 		}
