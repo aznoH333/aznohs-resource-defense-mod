@@ -1,25 +1,23 @@
 package resourcedefense.entity;
 
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class DebugGhostProjectile extends Projectile {
-	public static final double SPEED = 3.0 / 20.0;
-	public static final double TURRET_SPEED = 9.0 / 20.0;
-	public static final int LIFETIME_TICKS = 5 * 20;
-	public static final float DAMAGE = 4.0F;
-
 	private BlockPos extractorPos = BlockPos.ZERO;
-	private boolean defenseShot;
+	private float damage = 4.0F;
+	private int lifetimeTicks = 5 * 20;
+	private Set<ObjectType> targets = EnumSet.noneOf(ObjectType.class);
 
 	public DebugGhostProjectile(EntityType<? extends DebugGhostProjectile> type, Level level) {
 		super(type, level);
@@ -32,13 +30,11 @@ public class DebugGhostProjectile extends Projectile {
 		this.setOwner(owner);
 	}
 
-	public void bind(BlockPos extractorPos) {
-		this.bind(extractorPos, false);
-	}
-
-	public void bind(BlockPos extractorPos, boolean defenseShot) {
-		this.extractorPos = extractorPos.immutable();
-		this.defenseShot = defenseShot;
+	public void bind(CombatUnit shooter) {
+		this.extractorPos = shooter.getExtractorPos().immutable();
+		this.damage = shooter.damage;
+		this.lifetimeTicks = Math.max(1, (int) Math.round(shooter.projectileRange * 20.0));
+		this.targets = EnumSet.copyOf(shooter.getTargets());
 	}
 
 	public BlockPos getExtractorPos() {
@@ -60,14 +56,14 @@ public class DebugGhostProjectile extends Projectile {
 			return;
 		}
 
-		if (this.tickCount >= LIFETIME_TICKS) {
+		if (this.tickCount >= this.lifetimeTicks) {
 			this.discard();
 			return;
 		}
 
 		AABB hitBox = startBox.minmax(this.getBoundingBox()).inflate(0.15);
 		for (LivingEntity target : this.level().getEntitiesOfClass(LivingEntity.class, hitBox, this::canHitTarget)) {
-			target.hurt(this.damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity living ? living : null), DAMAGE);
+			target.hurt(this.damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity living ? living : null), this.damage);
 			this.discard();
 			return;
 		}
@@ -77,16 +73,8 @@ public class DebugGhostProjectile extends Projectile {
 		if (!target.isAlive() || target == this.getOwner()) {
 			return false;
 		}
-		if (this.defenseShot) {
-			return target instanceof DebugGhostEntity;
-		}
-		if (target instanceof DebugGhostEntity) {
-			return false;
-		}
-		return target instanceof Player
-			|| target instanceof ExtractionCoreEntity
-			|| target instanceof StoneTurretEntity
-			|| target instanceof StoneGuardianEntity;
+		ObjectType type = ObjectType.of(target);
+		return type != null && this.targets.contains(type);
 	}
 
 	@Override
@@ -102,7 +90,15 @@ public class DebugGhostProjectile extends Projectile {
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		this.extractorPos = new BlockPos(tag.getInt("ExtractorX"), tag.getInt("ExtractorY"), tag.getInt("ExtractorZ"));
-		this.defenseShot = tag.getBoolean("DefenseShot");
+		this.damage = tag.contains("Damage") ? tag.getFloat("Damage") : 4.0F;
+		this.lifetimeTicks = tag.contains("Lifetime") ? tag.getInt("Lifetime") : 5 * 20;
+		this.targets = EnumSet.noneOf(ObjectType.class);
+		for (int id : tag.getIntArray("Targets")) {
+			ObjectType[] values = ObjectType.values();
+			if (id >= 0 && id < values.length) {
+				this.targets.add(values[id]);
+			}
+		}
 	}
 
 	@Override
@@ -111,6 +107,13 @@ public class DebugGhostProjectile extends Projectile {
 		tag.putInt("ExtractorX", this.extractorPos.getX());
 		tag.putInt("ExtractorY", this.extractorPos.getY());
 		tag.putInt("ExtractorZ", this.extractorPos.getZ());
-		tag.putBoolean("DefenseShot", this.defenseShot);
+		tag.putFloat("Damage", this.damage);
+		tag.putInt("Lifetime", this.lifetimeTicks);
+		int[] ids = new int[this.targets.size()];
+		int index = 0;
+		for (ObjectType type : this.targets) {
+			ids[index++] = type.ordinal();
+		}
+		tag.putIntArray("Targets", ids);
 	}
 }
