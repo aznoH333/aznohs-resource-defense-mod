@@ -6,23 +6,49 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import resourcedefense.entity.DebugGhostEntity;
-import resourcedefense.entity.ModEntities;
+import resourcedefense.enemy.EnemyKind;
+import resourcedefense.enemy.EnemyRoster;
+import resourcedefense.entity.CombatUnit;
 
-public final class GhostSpawner {
-	private GhostSpawner() {
+public final class EnemySpawner {
+	public static final float GROUP_SPAWN_CHANCE = 0.25F;
+	public static final int GROUP_MIN = 4;
+	public static final int GROUP_MAX = 7;
+
+	private EnemySpawner() {
 	}
 
-	public static void spawn(ServerLevel level, ExtractionZone zone) {
-		BlockPos spawnPos = pickSpawnPos(level, zone);
-		DebugGhostEntity ghost = ModEntities.DEBUG_GHOST.create(level);
-		if (ghost == null) {
-			return;
+	public static int spawn(ServerLevel level, ExtractionZone zone, EnemyRoster roster) {
+		int count = 1;
+		if (level.random.nextFloat() < GROUP_SPAWN_CHANCE) {
+			count = GROUP_MIN + level.random.nextInt(GROUP_MAX - GROUP_MIN + 1);
 		}
-		ghost.bind(zone.extractorPos());
-		ghost.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.1, spawnPos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
-		level.addFreshEntity(ghost);
-		ExtractionEventTracker.track(level, zone.extractorPos(), ghost.getUUID());
+		BlockPos spawnPos = pickSpawnPos(level, zone);
+		int spawned = 0;
+		for (int i = 0; i < count; i++) {
+			if (spawnOne(level, zone, roster, spawnPos, count > 1)) {
+				spawned++;
+			}
+		}
+		return spawned;
+	}
+
+	private static boolean spawnOne(ServerLevel level, ExtractionZone zone, EnemyRoster roster, BlockPos spawnPos, boolean grouped) {
+		EnemyKind kind = roster.roll(level.random);
+		if (kind == null) {
+			return false;
+		}
+		CombatUnit unit = kind.create(level);
+		if (unit == null) {
+			return false;
+		}
+		double offsetX = grouped ? (level.random.nextDouble() - 0.5) * 2.0 : 0.0;
+		double offsetZ = grouped ? (level.random.nextDouble() - 0.5) * 2.0 : 0.0;
+		unit.bind(zone.extractorPos());
+		unit.moveTo(spawnPos.getX() + 0.5 + offsetX, spawnPos.getY() + 0.1, spawnPos.getZ() + 0.5 + offsetZ, level.random.nextFloat() * 360.0F, 0.0F);
+		level.addFreshEntity(unit);
+		ExtractionEventTracker.track(level, zone.extractorPos(), unit.getUUID());
+		return true;
 	}
 
 	private static BlockPos pickSpawnPos(ServerLevel level, ExtractionZone zone) {

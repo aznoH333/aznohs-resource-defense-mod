@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import resourcedefense.event.ExtractionEventTracker;
 import resourcedefense.event.ExtractionZone;
 
@@ -39,6 +41,7 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	protected float hp;
 	protected float maxHp;
 	protected float damage;
+	protected double splashDamage;
 	protected double projectileSpeed;
 	protected double projectileRange;
 	protected double attackRange;
@@ -129,7 +132,42 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 		return this.getBbHeight() * 0.5;
 	}
 
+	protected void configureEnemy(float maxHp, float damage, double splashDamage, double attackRange, double attackSpeed, double movementSpeed) {
+		this.maxHp = maxHp;
+		this.hp = maxHp;
+		this.damage = damage;
+		this.splashDamage = splashDamage;
+		this.projectileSpeed = 6.0;
+		this.projectileRange = 5.0;
+		this.attackRange = attackRange;
+		this.attackSpeed = attackSpeed;
+		this.objectType = ObjectType.ENEMY;
+		this.targets = EnumSet.of(ObjectType.EXTRACTOR, ObjectType.PLAYER, ObjectType.TURRET, ObjectType.GUARDIAN);
+		this.movementSpeed = movementSpeed;
+		this.fallSpeed = 4.0;
+		this.climbSpeed = 1.0;
+		this.guardPosition = null;
+		this.guardRange = null;
+	}
+
 	protected void spawnModeParticles() {
+		if (this.objectType != ObjectType.ENEMY || this.getTraversalMode() == GhostTraversalMode.NORMAL) {
+			return;
+		}
+		DustParticleOptions particle = this.getTraversalMode() == GhostTraversalMode.CHEAT
+			? new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.15F), 1.0F)
+			: new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.15F), 1.0F);
+		for (int i = 0; i < 3; i++) {
+			this.level().addParticle(
+				particle,
+				this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth(),
+				this.getY() + this.random.nextDouble() * this.getBbHeight() * 0.4,
+				this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth(),
+				0.0,
+				0.01,
+				0.0
+			);
+		}
 	}
 
 	@Override

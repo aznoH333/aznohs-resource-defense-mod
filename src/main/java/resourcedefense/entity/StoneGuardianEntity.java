@@ -10,12 +10,13 @@ import net.minecraft.world.phys.Vec3;
 public class StoneGuardianEntity extends CombatUnit {
 	public StoneGuardianEntity(EntityType<? extends StoneGuardianEntity> type, Level level) {
 		super(type, level);
-		this.maxHp = 20.0F;
+		this.maxHp = 10.0F;
 		this.hp = this.maxHp;
 		this.damage = 4.0F;
+		this.splashDamage = 1.0;
 		this.projectileSpeed = 3.0;
 		this.projectileRange = 5.0;
-		this.attackRange = 5.0;
+		this.attackRange = 1.0;
 		this.attackSpeed = 1.0;
 		this.objectType = ObjectType.GUARDIAN;
 		this.targets = EnumSet.of(ObjectType.ENEMY);
@@ -27,7 +28,7 @@ public class StoneGuardianEntity extends CombatUnit {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
-		return createCombatAttributes(20.0, 2.0);
+		return createCombatAttributes(10.0, 2.0);
 	}
 
 	public void bind(BlockPos extractorPos, Vec3 spawnPos) {

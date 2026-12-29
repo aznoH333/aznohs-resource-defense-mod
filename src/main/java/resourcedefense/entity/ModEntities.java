@@ -18,15 +18,48 @@ public final class ModEntities {
 			.build("extraction_core")
 	);
 
-	public static final EntityType<DebugGhostEntity> DEBUG_GHOST = Registry.register(
+	public static final EntityType<SmallZombieEntity> SMALL_ZOMBIE = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
-		ResourceDefense.id("debug_ghost"),
-		EntityType.Builder.<DebugGhostEntity>of(DebugGhostEntity::new, MobCategory.MONSTER)
-			.sized(0.6F, 1.95F)
-			.eyeHeight(1.74F)
+		ResourceDefense.id("small_zombie"),
+		EntityType.Builder.<SmallZombieEntity>of(SmallZombieEntity::new, MobCategory.MONSTER)
+			.sized(0.45F, 1.4625F)
+			.eyeHeight(1.305F)
 			.clientTrackingRange(10)
 			.fireImmune()
-			.build("debug_ghost")
+			.build("small_zombie")
+	);
+
+	public static final EntityType<SmallSkeletonEntity> SMALL_SKELETON = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("small_skeleton"),
+		EntityType.Builder.<SmallSkeletonEntity>of(SmallSkeletonEntity::new, MobCategory.MONSTER)
+			.sized(0.45F, 1.4925F)
+			.eyeHeight(1.305F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("small_skeleton")
+	);
+
+	public static final EntityType<GiantZombieEntity> GIANT_ZOMBIE = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("giant_zombie"),
+		EntityType.Builder.<GiantZombieEntity>of(GiantZombieEntity::new, MobCategory.MONSTER)
+			.sized(0.75F, 2.4375F)
+			.eyeHeight(2.175F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("giant_zombie")
+	);
+
+	public static final EntityType<WizardEntity> WIZARD = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("wizard"),
+		EntityType.Builder.<WizardEntity>of(WizardEntity::new, MobCategory.MONSTER)
+			.sized(0.6F, 1.8F)
+			.eyeHeight(1.62F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("wizard")
 	);
 
 	public static final EntityType<DebugGhostProjectile> DEBUG_GHOST_PROJECTILE = Registry.register(
@@ -43,8 +76,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("stone_turret"),
 		EntityType.Builder.<StoneTurretEntity>of(StoneTurretEntity::new, MobCategory.MISC)
-			.sized(0.6F, 1.99F)
-			.eyeHeight(1.74F)
+			.sized(1.0F, 1.0F)
+			.eyeHeight(0.5F)
 			.clientTrackingRange(10)
 			.fireImmune()
 			.build("stone_turret")
@@ -54,8 +87,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("stone_guardian"),
 		EntityType.Builder.<StoneGuardianEntity>of(StoneGuardianEntity::new, MobCategory.MISC)
-			.sized(0.6F, 1.99F)
-			.eyeHeight(1.74F)
+			.sized(0.63F, 1.215F)
+			.eyeHeight(1.1475F)
 			.clientTrackingRange(10)
 			.fireImmune()
 			.build("stone_guardian")
@@ -66,7 +99,10 @@ public final class ModEntities {
 
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(EXTRACTION_CORE, ExtractionCoreEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(DEBUG_GHOST, DebugGhostEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SMALL_ZOMBIE, SmallZombieEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SMALL_SKELETON, SmallSkeletonEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(GIANT_ZOMBIE, GiantZombieEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(WIZARD, WizardEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STONE_TURRET, StoneTurretEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STONE_GUARDIAN, StoneGuardianEntity.createAttributes());
 	}

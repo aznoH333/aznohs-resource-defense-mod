@@ -26,7 +26,8 @@ import resourcedefense.entity.ModEntities;
 import resourcedefense.event.DefensePowerer;
 import resourcedefense.event.ExtractionEventTracker;
 import resourcedefense.event.ExtractionZone;
-import resourcedefense.event.GhostSpawner;
+import resourcedefense.enemy.EnemyRoster;
+import resourcedefense.event.EnemySpawner;
 import resourcedefense.extractor.ExtractorTier;
 import resourcedefense.menu.ExtractorMenu;
 import resourcedefense.node.ResourceNodeType;
@@ -50,6 +51,7 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 	private ResourceNodeType nodeType = ResourceNodeType.NONE;
 	private int spawnCooldown;
 	private int missingCoreTicks;
+	private EnemyRoster eventRoster = new EnemyRoster();
 	@Nullable
 	private UUID coreId;
 
@@ -118,8 +120,8 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		if (extractor.waveRemainingTicks > ExtractorTier.SPAWN_CUTOFF_TICKS) {
 			extractor.spawnCooldown--;
 			if (extractor.spawnCooldown <= 0) {
-				GhostSpawner.spawn(serverLevel, ExtractionZone.of(pos, extractor.getTier()));
-				extractor.spawnCooldown = extractor.getTier().spawnIntervalTicks();
+				int spawned = EnemySpawner.spawn(serverLevel, ExtractionZone.of(pos, extractor.getTier()), extractor.eventRoster);
+				extractor.spawnCooldown = extractor.getTier().spawnIntervalTicks() * Math.max(1, spawned);
 			}
 		}
 
@@ -181,6 +183,7 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		this.waveRemainingTicks = tier.waveDurationTicks();
 		this.spawnCooldown = 0;
 		this.missingCoreTicks = 0;
+		this.eventRoster = tier.enemyRoster().combine(this.nodeType.enemyRoster());
 		this.coreId = core.getUUID();
 		core.setWaveRemainingTicks(this.waveRemainingTicks);
 		ExtractionEventTracker.start(serverLevel, this.worldPosition, tier, core.getUUID());
@@ -324,6 +327,9 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		tag.putBoolean("WaveActive", this.waveActive);
 		tag.putInt("NodeType", this.nodeType.id());
 		tag.putInt("SpawnCooldown", this.spawnCooldown);
+		CompoundTag rosterTag = new CompoundTag();
+		this.eventRoster.save(rosterTag);
+		tag.put("EventRoster", rosterTag);
 		if (this.coreId != null) {
 			tag.putUUID("CoreId", this.coreId);
 		}
@@ -338,6 +344,9 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		this.waveActive = tag.getBoolean("WaveActive");
 		this.nodeType = ResourceNodeType.byId(tag.getInt("NodeType"));
 		this.spawnCooldown = tag.getInt("SpawnCooldown");
+		this.eventRoster = tag.contains("EventRoster")
+			? EnemyRoster.load(tag.getCompound("EventRoster"))
+			: this.getTier().enemyRoster().combine(this.nodeType.enemyRoster());
 		this.coreId = tag.hasUUID("CoreId") ? tag.getUUID("CoreId") : null;
 	}
 }

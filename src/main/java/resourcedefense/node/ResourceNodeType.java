@@ -7,10 +7,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 import resourcedefense.block.ModBlocks;
+import resourcedefense.enemy.EnemyRoster;
 
 public enum ResourceNodeType {
-	NONE(0, null, null, null, 0, 0xFFFFFFFF),
-	OAK_PLANKS(1, ModBlocks.OAK_PLANK_NODE, Items.OAK_PLANKS, "oak_planks", 64, 0xFFC48A3A);
+	NONE(0, null, null, null, 0, 0xFFFFFFFF, new EnemyRoster()),
+	OAK_PLANKS(1, ModBlocks.OAK_PLANK_NODE, Items.OAK_PLANKS, "oak_planks", 64, 0xFFC48A3A, new EnemyRoster(1.0F, 1.0F, 0.0F, 0.0F));
 
 	private final int id;
 	@Nullable
@@ -21,6 +22,7 @@ public enum ResourceNodeType {
 	private final String translationSuffix;
 	private final int baseYield;
 	private final int particleColor;
+	private final EnemyRoster enemyRoster;
 
 	ResourceNodeType(
 		int id,
@@ -28,7 +30,8 @@ public enum ResourceNodeType {
 		@Nullable Item harvestItem,
 		@Nullable String translationSuffix,
 		int baseYield,
-		int particleColor
+		int particleColor,
+		EnemyRoster enemyRoster
 	) {
 		this.id = id;
 		this.nodeBlock = nodeBlock;
@@ -36,6 +39,7 @@ public enum ResourceNodeType {
 		this.translationSuffix = translationSuffix;
 		this.baseYield = baseYield;
 		this.particleColor = particleColor;
+		this.enemyRoster = enemyRoster;
 	}
 
 	public int id() {
@@ -52,6 +56,10 @@ public enum ResourceNodeType {
 
 	public int particleColor() {
 		return this.particleColor;
+	}
+
+	public EnemyRoster enemyRoster() {
+		return this.enemyRoster;
 	}
 
 	@Nullable

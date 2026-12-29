@@ -30,6 +30,6 @@ public class StoneTurretEntity extends CombatUnit {
 
 	@Override
 	protected double shootHeight() {
-		return this.getBbHeight() * 0.7;
+		return 0.5;
 	}
 }
