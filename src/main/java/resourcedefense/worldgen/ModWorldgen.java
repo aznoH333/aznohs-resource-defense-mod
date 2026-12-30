@@ -14,25 +14,30 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import resourcedefense.ResourceDefense;
 
 public final class ModWorldgen {
-	public static final Feature<NoneFeatureConfiguration> OAK_PLANK_NODE = Registry.register(
+	public static final Feature<NoneFeatureConfiguration> RESOURCE_NODE = Registry.register(
 		BuiltInRegistries.FEATURE,
-		ResourceDefense.id("oak_plank_node"),
-		new OakPlankNodeFeature(NoneFeatureConfiguration.CODEC)
+		ResourceDefense.id("resource_node"),
+		new ResourceNodeFeature(NoneFeatureConfiguration.CODEC)
 	);
 
-	private static final ResourceKey<PlacedFeature> OAK_PLANK_NODE_PLACED = ResourceKey.create(
+	private static final ResourceKey<PlacedFeature> RESOURCE_NODE_PLACED = ResourceKey.create(
 		Registries.PLACED_FEATURE,
-		ResourceDefense.id("oak_plank_node")
+		ResourceDefense.id("resource_node")
 	);
 
 	private ModWorldgen() {
 	}
 
 	public static void register() {
-		BiomeModifications.create(ResourceDefense.id("oak_plank_node")).add(
+		BiomeModifications.create(ResourceDefense.id("resource_node")).add(
 			ModificationPhase.ADDITIONS,
 			BiomeSelectors.foundInOverworld(),
-			context -> context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OAK_PLANK_NODE_PLACED)
+			context -> context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, RESOURCE_NODE_PLACED)
+		);
+		BiomeModifications.create(ResourceDefense.id("nether_resource_node")).add(
+			ModificationPhase.ADDITIONS,
+			BiomeSelectors.foundInTheNether(),
+			context -> context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, RESOURCE_NODE_PLACED)
 		);
 	}
 }

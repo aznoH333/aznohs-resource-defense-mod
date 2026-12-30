@@ -9,8 +9,8 @@ import resourcedefense.block.entity.ExtractorBlockEntity;
 public final class ModBlockEntities {
 	public static final BlockEntityType<ExtractorBlockEntity> EXTRACTOR = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
-		ResourceDefense.id("basic_extractor"),
-		BlockEntityType.Builder.of(ExtractorBlockEntity::new, ModBlocks.BASIC_EXTRACTOR, ModBlocks.ADVANCED_EXTRACTOR).build(null)
+		ResourceDefense.id("extractor"),
+		BlockEntityType.Builder.of(ExtractorBlockEntity::new, ModBlocks.EXTRACTORS.toArray(ExtractorBlock[]::new)).build(null)
 	);
 
 	private ModBlockEntities() {

@@ -22,25 +22,28 @@ public class ResourceNodeCompassScreen extends Screen {
 	@Override
 	protected void init() {
 		int centerX = this.width / 2;
-		int y = this.height / 2 - 30;
+		int y = 28;
 		this.addRenderableWidget(
 			Button.builder(ResourceNodeType.NONE.displayName(), button -> this.select(ResourceNodeType.NONE))
 				.bounds(centerX - 75, y, 150, 20)
 				.build()
 		);
 		y += 24;
-		for (ResourceNodeType type : ResourceNodeType.selectable()) {
-			ResourceNodeType selected = type;
+		ResourceNodeType[] types = ResourceNodeType.selectable();
+		for (int i = 0; i < types.length; i++) {
+			ResourceNodeType selected = types[i];
+			int column = i % 2;
+			int row = i / 2;
 			this.addRenderableWidget(
 				Button.builder(selected.displayName(), button -> this.select(selected))
-					.bounds(centerX - 75, y, 150, 20)
+					.bounds(centerX - 154 + column * 158, y + row * 24, 150, 20)
 					.build()
 			);
-			y += 24;
 		}
+		int rows = (types.length + 1) / 2;
 		this.addRenderableWidget(
 			Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-				.bounds(centerX - 75, y + 8, 150, 20)
+				.bounds(centerX - 75, y + rows * 24 + 8, 150, 20)
 				.build()
 		);
 	}
@@ -59,14 +62,14 @@ public class ResourceNodeCompassScreen extends Screen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
-		graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 52, 0xFFFFFF);
+		graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFF);
 		if (this.minecraft != null && this.minecraft.player != null) {
 			ItemStack stack = this.minecraft.player.getItemInHand(this.hand);
 			graphics.drawCenteredString(
 				this.font,
 				Component.translatable("gui.resourcedefense.compass.type", ResourceNodeCompassItem.getNodeType(stack).displayName()),
 				this.width / 2,
-				this.height / 2 - 40,
+				18,
 				0xA0A0A0
 			);
 		}

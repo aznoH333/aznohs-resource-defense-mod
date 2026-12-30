@@ -1,9 +1,29 @@
 {
 	"replace": false,
 	"values": [
-		"resourcedefense:basic_extractor",
-		"resourcedefense:advanced_extractor",
-		"resourcedefense:stone_turret_base",
-		"resourcedefense:stone_guard_base"
+		"resourcedefense:copper_extractor",
+		"resourcedefense:iron_extractor",
+		"resourcedefense:gold_extractor",
+		"resourcedefense:diamond_extractor",
+		"resourcedefense:copper_guardian_base",
+		"resourcedefense:iron_guardian_base",
+		"resourcedefense:gold_guardian_base",
+		"resourcedefense:diamond_guardian_base",
+		"resourcedefense:copper_bow_base",
+		"resourcedefense:iron_bow_base",
+		"resourcedefense:gold_bow_base",
+		"resourcedefense:diamond_bow_base",
+		"resourcedefense:copper_mortar_base",
+		"resourcedefense:iron_mortar_base",
+		"resourcedefense:gold_mortar_base",
+		"resourcedefense:diamond_mortar_base",
+		"resourcedefense:copper_xbow_base",
+		"resourcedefense:iron_xbow_base",
+		"resourcedefense:gold_xbow_base",
+		"resourcedefense:diamond_xbow_base",
+		"resourcedefense:copper_bomb_base",
+		"resourcedefense:iron_bomb_base",
+		"resourcedefense:gold_bomb_base",
+		"resourcedefense:diamond_bomb_base"
 	]
 }

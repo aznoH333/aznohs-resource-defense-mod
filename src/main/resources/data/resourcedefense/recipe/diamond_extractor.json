@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"M": {
+			"item": "minecraft:diamond"
+		},
+		"C": {
+			"item": "minecraft:furnace"
+		}
+	},
+	"pattern": [
+		"MMM",
+		"MCM",
+		"MMM"
+	],
+	"result": {
+		"count": 1,
+		"id": "resourcedefense:diamond_extractor"
+	}
+}

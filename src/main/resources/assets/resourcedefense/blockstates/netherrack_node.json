@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "resourcedefense:block/netherrack_node"
+		}
+	}
+}

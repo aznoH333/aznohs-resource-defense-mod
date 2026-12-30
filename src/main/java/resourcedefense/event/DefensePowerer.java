@@ -7,7 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+import resourcedefense.block.GuardianBaseBlock;
 import resourcedefense.block.ModBlocks;
+import resourcedefense.block.TurretBaseBlock;
 import resourcedefense.entity.ModEntities;
 import resourcedefense.entity.StoneGuardianEntity;
 import resourcedefense.entity.StoneTurretEntity;
@@ -26,7 +28,7 @@ public final class DefensePowerer {
 				for (int z = zone.minZ(); z < zone.maxZ(); z++) {
 					cursor.set(x, y, z);
 					Block block = level.getBlockState(cursor).getBlock();
-					if (block == ModBlocks.STONE_TURRET_BASE || block == ModBlocks.STONE_GUARD_BASE) {
+					if (ModBlocks.isTurretBase(block) || ModBlocks.isGuardianBase(block)) {
 						bases.add(cursor.immutable());
 					}
 				}
@@ -48,22 +50,24 @@ public final class DefensePowerer {
 	private static boolean spawnDefender(ServerLevel level, BlockPos extractorPos, BlockPos base) {
 		Vec3 spawnPos = new Vec3(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5);
 		Block block = level.getBlockState(base).getBlock();
-		if (block == ModBlocks.STONE_TURRET_BASE) {
+		if (block instanceof TurretBaseBlock turretBase) {
 			StoneTurretEntity turret = ModEntities.STONE_TURRET.create(level);
 			if (turret == null) {
 				return false;
 			}
+			turret.configure(turretBase.kind(), turretBase.tier());
 			turret.bind(extractorPos);
 			turret.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, 0.0F, 0.0F);
 			level.addFreshEntity(turret);
 			ExtractionEventTracker.track(level, extractorPos, turret.getUUID());
 			return true;
 		}
-		if (block == ModBlocks.STONE_GUARD_BASE) {
+		if (block instanceof GuardianBaseBlock guardianBase) {
 			StoneGuardianEntity guardian = ModEntities.STONE_GUARDIAN.create(level);
 			if (guardian == null) {
 				return false;
 			}
+			guardian.configure(guardianBase.tier());
 			guardian.bind(extractorPos, spawnPos);
 			guardian.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, 0.0F, 0.0F);
 			level.addFreshEntity(guardian);

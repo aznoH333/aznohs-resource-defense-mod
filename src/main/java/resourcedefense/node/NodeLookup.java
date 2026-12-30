@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import resourcedefense.block.ModBlocks;
+import resourcedefense.block.ExtractorBlock;
 
 public final class NodeLookup {
 	private NodeLookup() {
@@ -104,7 +104,7 @@ public final class NodeLookup {
 	}
 
 	public static boolean isExtractor(Block block) {
-		return block == ModBlocks.BASIC_EXTRACTOR || block == ModBlocks.ADVANCED_EXTRACTOR;
+		return block instanceof ExtractorBlock;
 	}
 
 	@Nullable

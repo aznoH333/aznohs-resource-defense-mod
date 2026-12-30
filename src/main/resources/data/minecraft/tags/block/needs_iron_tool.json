@@ -1,7 +1,9 @@
 {
 	"replace": false,
 	"values": [
-		"resourcedefense:basic_extractor",
-		"resourcedefense:advanced_extractor"
+		"resourcedefense:copper_extractor",
+		"resourcedefense:iron_extractor",
+		"resourcedefense:gold_extractor",
+		"resourcedefense:diamond_extractor"
 	]
 }

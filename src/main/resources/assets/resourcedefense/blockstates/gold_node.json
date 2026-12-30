@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "resourcedefense:block/gold_node"
+		}
+	}
+}

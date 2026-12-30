@@ -21,9 +21,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -45,7 +48,10 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	protected double projectileSpeed;
 	protected double projectileRange;
 	protected double attackRange;
+	protected double minimumRange;
 	protected double attackSpeed;
+	protected boolean fireInArch;
+	protected boolean homes;
 	protected ObjectType objectType;
 	protected Set<ObjectType> targets = EnumSet.noneOf(ObjectType.class);
 	protected double movementSpeed;
@@ -220,7 +226,7 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 			return;
 		}
 		this.faceTarget(target);
-		if (this.attackCooldown <= 0 && this.inAttackRange(target)) {
+		if (this.attackCooldown <= 0 && this.inAttackRange(target) && this.canTurretShootAt(target)) {
 			this.performRangedAttack(target, 1.0F);
 			this.attackCooldown = this.attackCooldownTicks();
 		}
@@ -500,7 +506,23 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	}
 
 	private boolean inAttackRange(LivingEntity target) {
-		return this.distanceTo(target) <= this.attackRange + 1.0E-3;
+		double distance = this.distanceTo(target);
+		if (distance > this.attackRange + 1.0E-3) {
+			return false;
+		}
+		return this.minimumRange <= 0.0 || distance + 1.0E-3 >= this.minimumRange;
+	}
+
+	private Vec3 arcVelocity(Vec3 from, Vec3 to) {
+		Vec3 delta = to.subtract(from);
+		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+		double flightTicks = Math.max(10.0, horizontal / Math.max(0.12, this.perTick(this.projectileSpeed) * 0.55));
+		double gravity = DebugGhostProjectile.ARCH_GRAVITY;
+		return new Vec3(
+			delta.x / flightTicks,
+			(delta.y + 0.5 * gravity * flightTicks * flightTicks) / flightTicks,
+			delta.z / flightTicks
+		);
 	}
 
 	@Override
@@ -509,14 +531,18 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 			return;
 		}
 		DebugGhostProjectile projectile = new DebugGhostProjectile(this.level(), this);
-		projectile.bind(this);
+		projectile.bind(this, target);
 		Vec3 from = this.position().add(0.0, this.shootHeight(), 0.0);
 		Vec3 to = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
 		Vec3 direction = to.subtract(from);
 		if (direction.lengthSqr() < 1.0E-6) {
 			return;
 		}
-		direction = direction.normalize().scale(this.perTick(this.projectileSpeed));
+		if (this.fireInArch) {
+			direction = this.arcVelocity(from, to);
+		} else {
+			direction = direction.normalize().scale(this.perTick(this.projectileSpeed));
+		}
 		projectile.setPos(from.x, from.y, from.z);
 		projectile.setDeltaMovement(direction);
 		this.level().addFreshEntity(projectile);
@@ -691,10 +717,27 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 		if (this.isGuarding() && !this.isWithinGuardRange(candidate)) {
 			return false;
 		}
-		if (!this.canMove() && this.distanceTo(candidate) > this.attackRange) {
+		if (!this.canMove() && !this.inAttackRange(candidate)) {
+			return false;
+		}
+		if (this.objectType == ObjectType.TURRET && !this.canTurretShootAt(candidate)) {
+			return false;
+		}
+		if (this.canMove() && this.minimumRange > 0.0 && this.distanceTo(candidate) < this.minimumRange) {
 			return false;
 		}
 		return true;
+	}
+
+	private boolean canTurretShootAt(LivingEntity target) {
+		return this.objectType != ObjectType.TURRET || this.fireInArch || this.hasLineOfSightTo(target);
+	}
+
+	private boolean hasLineOfSightTo(LivingEntity target) {
+		Vec3 from = this.position().add(0.0, this.shootHeight(), 0.0);
+		Vec3 to = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+		BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		return hit.getType() == HitResult.Type.MISS;
 	}
 
 	private boolean isWithinGuardRange(LivingEntity entity) {

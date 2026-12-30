@@ -134,7 +134,7 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		if (this.getBlockState().getBlock() instanceof ExtractorBlock extractorBlock) {
 			return extractorBlock.tier();
 		}
-		return ExtractorTier.BASIC;
+		return ExtractorTier.COPPER;
 	}
 
 	public ExtractionZone getZone() {

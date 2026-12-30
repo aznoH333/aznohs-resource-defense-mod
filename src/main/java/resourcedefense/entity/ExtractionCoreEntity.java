@@ -110,7 +110,7 @@ public class ExtractionCoreEntity extends CombatUnit {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_TIER, ExtractorTier.BASIC.id());
+		builder.define(DATA_TIER, ExtractorTier.COPPER.id());
 		builder.define(DATA_WAVE_REMAINING, 0);
 	}
 

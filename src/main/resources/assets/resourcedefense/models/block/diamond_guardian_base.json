@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/cube_all",
+	"textures": {
+		"all": "resourcedefense:block/diamond_guardian_base"
+	}
+}

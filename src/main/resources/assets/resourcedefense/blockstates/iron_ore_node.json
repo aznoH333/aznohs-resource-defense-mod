@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "resourcedefense:block/iron_ore_node"
+		}
+	}
+}

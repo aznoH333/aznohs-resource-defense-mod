@@ -55,8 +55,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("wizard"),
 		EntityType.Builder.<WizardEntity>of(WizardEntity::new, MobCategory.MONSTER)
-			.sized(0.6F, 1.8F)
-			.eyeHeight(1.62F)
+			.sized(0.48F, 1.44F)
+			.eyeHeight(1.296F)
 			.clientTrackingRange(10)
 			.fireImmune()
 			.build("wizard")
@@ -76,8 +76,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("stone_turret"),
 		EntityType.Builder.<StoneTurretEntity>of(StoneTurretEntity::new, MobCategory.MISC)
-			.sized(1.0F, 1.0F)
-			.eyeHeight(0.5F)
+			.sized(0.75F, 0.75F)
+			.eyeHeight(0.4F)
 			.clientTrackingRange(10)
 			.fireImmune()
 			.build("stone_turret")
