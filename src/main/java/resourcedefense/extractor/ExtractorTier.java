@@ -1,13 +1,14 @@
 package resourcedefense.extractor;
 
 import net.minecraft.util.StringRepresentable;
+import resourcedefense.enemy.EnemyKind;
 import resourcedefense.enemy.EnemyRoster;
 
 public enum ExtractorTier implements StringRepresentable {
-	COPPER(0, 1, 16, 8, 16, 90 * 20, 50.0F, 10, 4, new EnemyRoster(1.0F, 0.0F, 0.0F, 0.0F)),
-	IRON(1, 2, 20, 9, 20, 2 * 60 * 20, 70.0F, 15, 6, new EnemyRoster(2.0F, 0.0F, 1.0F, 0.0F)),
-	GOLD(2, 4, 32, 12, 32, 3 * 60 * 20, 90.0F, 20, 8, new EnemyRoster(0.0F, 0.0F, 3.0F, 2.0F)),
-	DIAMOND(3, 8, 40, 16, 40, 4 * 60 * 20, 110.0F, 30, 10, new EnemyRoster(0.0F, 0.0F, 10.0F, 10.0F));
+	COPPER  (0, 1, 16, 6, 16, 90 * 20, 50.0F, 10, 2, new EnemyRoster(1.0F, 0.0F, 0.0F, 0.0F).with(EnemyKind.SPIDER, 1.0F)),
+	IRON    (1, 2, 20, 8, 20, 2 * 60 * 20, 70.0F, 15, 4, new EnemyRoster(2.0F, 0.0F, 1.0F, 0.0F).with(EnemyKind.SPIDER, 1.0F).with(EnemyKind.SKELETON_KNIGHT, 1.0F)),
+	GOLD    (2, 4, 32, 10, 32, 3 * 60 * 20, 90.0F, 20, 8, new EnemyRoster(0.0F, 0.0F, 3.0F, 2.0F).with(EnemyKind.GIANT_SPIDER, 1.0F).with(EnemyKind.GIANT_ARCHER, 1.0F)),
+	DIAMOND (3, 8, 40, 12, 40, 4 * 60 * 20, 110.0F, 30, 12, new EnemyRoster(0.0F, 0.0F, 10.0F, 10.0F).with(EnemyKind.GIANT_SPIDER, 2.0F).with(EnemyKind.GIANT_ARCHER, 2.0F).with(EnemyKind.MORTAR_CREEPER, 2.0F));
 
 	public static final int SPAWN_CUTOFF_TICKS = 15 * 20;
 

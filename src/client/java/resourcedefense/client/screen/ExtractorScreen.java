@@ -1,13 +1,18 @@
 package resourcedefense.client.screen;
 
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import resourcedefense.ResourceDefense;
 import resourcedefense.client.ZonePreviewState;
+import resourcedefense.enemy.EnemyKind;
+import resourcedefense.enemy.EnemyRoster;
 import resourcedefense.menu.ExtractorMenu;
 import resourcedefense.node.ResourceNodeType;
 
@@ -19,7 +24,7 @@ public class ExtractorScreen extends AbstractContainerScreen<ExtractorMenu> {
 
 	public ExtractorScreen(ExtractorMenu menu, Inventory playerInventory, Component title) {
 		super(menu, playerInventory, title);
-		this.imageHeight = 184;
+		this.imageHeight = 250;
 		this.inventoryLabelY = this.imageHeight - 94;
 	}
 
@@ -88,21 +93,32 @@ public class ExtractorScreen extends AbstractContainerScreen<ExtractorMenu> {
 			this.font,
 			Component.translatable("gui.resourcedefense.extractor.node", nodeType.displayName()),
 			8,
-			20,
+			18,
 			0x404040,
 			false
 		);
 
-		Component waveText;
-		if (this.menu.isWaveActive()) {
-			int totalSeconds = Math.max(0, (this.menu.getWaveRemainingTicks() + 19) / 20);
-			int minutes = totalSeconds / 60;
-			int seconds = totalSeconds % 60;
-			waveText = Component.translatable("gui.resourcedefense.extractor.wave.active", minutes, String.format("%02d", seconds));
-		} else {
-			waveText = Component.translatable("gui.resourcedefense.extractor.wave.idle");
-		}
-		graphics.drawString(this.font, waveText, 8, 36, 0x404040, false);
+		int health = this.menu.getCoreHealth();
+		int maxHealth = Math.max(1, this.menu.getCoreMaxHealth());
+		Component healthText = this.menu.isWaveActive()
+			? Component.translatable("gui.resourcedefense.extractor.health", health, maxHealth)
+			: Component.translatable("gui.resourcedefense.extractor.health.idle", maxHealth);
+		graphics.drawString(this.font, healthText, 8, 28, 0x404040, false);
+
+		int durationSeconds = Math.max(0, this.menu.getTier().waveDurationTicks() / 20);
+		graphics.drawString(
+			this.font,
+			Component.translatable(
+				"gui.resourcedefense.extractor.time",
+				durationSeconds / 60,
+				String.format("%02d", durationSeconds % 60)
+			),
+			8,
+			38,
+			0x404040,
+			false
+		);
+
 		graphics.drawString(
 			this.font,
 			Component.translatable("gui.resourcedefense.extractor.power", this.menu.getMaxPoweredBlocks()),
@@ -111,6 +127,63 @@ public class ExtractorScreen extends AbstractContainerScreen<ExtractorMenu> {
 			0x404040,
 			false
 		);
+
+		Component waveText;
+		if (this.menu.isWaveActive()) {
+			int totalSeconds = Math.max(0, (this.menu.getWaveRemainingTicks() + 19) / 20);
+			waveText = Component.translatable(
+				"gui.resourcedefense.extractor.wave.active",
+				totalSeconds / 60,
+				String.format("%02d", totalSeconds % 60)
+			);
+		} else {
+			waveText = Component.translatable("gui.resourcedefense.extractor.wave.idle");
+		}
+		graphics.drawString(this.font, waveText, 8, 58, 0x404040, false);
+
+		this.renderEnemyList(graphics, nodeType);
+	}
+
+	private void renderEnemyList(GuiGraphics graphics, ResourceNodeType nodeType) {
+		graphics.drawString(
+			this.font,
+			Component.translatable("gui.resourcedefense.extractor.enemies"),
+			8,
+			72,
+			0x404040,
+			false
+		);
+
+		if (!nodeType.isPresent()) {
+			graphics.drawString(
+				this.font,
+				Component.translatable("gui.resourcedefense.extractor.enemies.none"),
+				8,
+				84,
+				0x404040,
+				false
+			);
+			return;
+		}
+
+		EnemyRoster roster = this.menu.getEventRoster();
+		List<EnemyKind> kinds = roster.presentKinds();
+		float total = Math.max(0.0001F, roster.totalWeight());
+		MutableComponent list = Component.empty();
+		for (int i = 0; i < kinds.size(); i++) {
+			EnemyKind kind = kinds.get(i);
+			int percent = Math.round(roster.weight(kind) / total * 100.0F);
+			if (i > 0) {
+				list.append(Component.literal(", "));
+			}
+			list.append(Component.translatable("gui.resourcedefense.extractor.enemy", kind.displayName(), percent));
+		}
+
+		int y = 84;
+		for (FormattedCharSequence line : this.font.split(list, 160)) {
+			graphics.drawString(this.font, line, 8, y, 0x404040, false);
+			y += 10;
+		}
 	}
 
 	@Override

@@ -11,11 +11,15 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import resourcedefense.block.entity.ExtractorBlockEntity;
+import resourcedefense.enemy.EnemyRoster;
 import resourcedefense.extractor.ExtractorTier;
 import resourcedefense.node.ResourceNodeType;
 
 public class ExtractorMenu extends AbstractContainerMenu {
 	public static final int ACTIVATE_BUTTON_ID = 0;
+	public static final int OUTPUT_SLOT_Y = 128;
+	public static final int PLAYER_INV_Y = 168;
+	public static final int HOTBAR_Y = 226;
 	private static final int EXTRACTOR_SLOT_COUNT = ExtractorBlockEntity.SLOT_COUNT;
 
 	private final Container container;
@@ -34,17 +38,17 @@ public class ExtractorMenu extends AbstractContainerMenu {
 		container.startOpen(playerInventory.player);
 
 		for (int slot = 0; slot < EXTRACTOR_SLOT_COUNT; slot++) {
-			this.addSlot(new OutputSlot(container, slot, 8 + slot * 18, 62));
+			this.addSlot(new OutputSlot(container, slot, 8 + slot * 18, OUTPUT_SLOT_Y));
 		}
 
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 102 + row * 18));
+				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, PLAYER_INV_Y + row * 18));
 			}
 		}
 
 		for (int col = 0; col < 9; col++) {
-			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 160));
+			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, HOTBAR_Y));
 		}
 
 		this.addDataSlots(data);
@@ -76,6 +80,18 @@ public class ExtractorMenu extends AbstractContainerMenu {
 
 	public int getMaxPoweredBlocks() {
 		return this.data.get(ExtractorBlockEntity.DATA_MAX_POWERED);
+	}
+
+	public int getCoreHealth() {
+		return this.data.get(ExtractorBlockEntity.DATA_CORE_HEALTH);
+	}
+
+	public int getCoreMaxHealth() {
+		return this.data.get(ExtractorBlockEntity.DATA_CORE_MAX_HEALTH);
+	}
+
+	public EnemyRoster getEventRoster() {
+		return this.getTier().enemyRoster().combine(this.getNodeType().enemyRoster());
 	}
 
 	public boolean canActivate() {

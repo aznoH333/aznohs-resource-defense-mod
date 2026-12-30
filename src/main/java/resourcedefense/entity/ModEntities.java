@@ -62,6 +62,61 @@ public final class ModEntities {
 			.build("wizard")
 	);
 
+	public static final EntityType<SpiderEntity> SPIDER = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("spider"),
+		EntityType.Builder.<SpiderEntity>of(SpiderEntity::new, MobCategory.MONSTER)
+			.sized(0.35F, 0.225F)
+			.eyeHeight(0.1625F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("spider")
+	);
+
+	public static final EntityType<GiantSpiderEntity> GIANT_SPIDER = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("giant_spider"),
+		EntityType.Builder.<GiantSpiderEntity>of(GiantSpiderEntity::new, MobCategory.MONSTER)
+			.sized(2.1F, 1.35F)
+			.eyeHeight(0.975F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("giant_spider")
+	);
+
+	public static final EntityType<SkeletonKnightEntity> SKELETON_KNIGHT = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("skeleton_knight"),
+		EntityType.Builder.<SkeletonKnightEntity>of(SkeletonKnightEntity::new, MobCategory.MONSTER)
+			.sized(0.54F, 1.791F)
+			.eyeHeight(1.566F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("skeleton_knight")
+	);
+
+	public static final EntityType<GiantArcherEntity> GIANT_ARCHER = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("giant_archer"),
+		EntityType.Builder.<GiantArcherEntity>of(GiantArcherEntity::new, MobCategory.MONSTER)
+			.sized(0.75F, 2.4875F)
+			.eyeHeight(2.175F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("giant_archer")
+	);
+
+	public static final EntityType<MortarCreeperEntity> MORTAR_CREEPER = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceDefense.id("mortar_creeper"),
+		EntityType.Builder.<MortarCreeperEntity>of(MortarCreeperEntity::new, MobCategory.MONSTER)
+			.sized(0.9F, 2.55F)
+			.eyeHeight(2.175F)
+			.clientTrackingRange(10)
+			.fireImmune()
+			.build("mortar_creeper")
+	);
+
 	public static final EntityType<DebugGhostProjectile> DEBUG_GHOST_PROJECTILE = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
 		ResourceDefense.id("debug_ghost_projectile"),
@@ -103,6 +158,11 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(SMALL_SKELETON, SmallSkeletonEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GIANT_ZOMBIE, GiantZombieEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(WIZARD, WizardEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SPIDER, SpiderEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(GIANT_SPIDER, GiantSpiderEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SKELETON_KNIGHT, SkeletonKnightEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(GIANT_ARCHER, GiantArcherEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(MORTAR_CREEPER, MortarCreeperEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STONE_TURRET, StoneTurretEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STONE_GUARDIAN, StoneGuardianEntity.createAttributes());
 	}

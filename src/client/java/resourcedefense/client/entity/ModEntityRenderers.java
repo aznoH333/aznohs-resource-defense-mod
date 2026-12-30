@@ -17,6 +17,11 @@ public final class ModEntityRenderers {
 		EntityRendererRegistry.register(ModEntities.SMALL_SKELETON, SmallSkeletonRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_ZOMBIE, context -> new ZombieEnemyRenderer<GiantZombieEntity>(context, 1.25F));
 		EntityRendererRegistry.register(ModEntities.WIZARD, WizardRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SPIDER, context -> new SpiderEnemyRenderer<>(context, 0.25F));
+		EntityRendererRegistry.register(ModEntities.GIANT_SPIDER, context -> new SpiderEnemyRenderer<>(context, 1.5F));
+		EntityRendererRegistry.register(ModEntities.SKELETON_KNIGHT, context -> new SkeletonEnemyRenderer<>(context, 0.9F, true));
+		EntityRendererRegistry.register(ModEntities.GIANT_ARCHER, context -> new SkeletonEnemyRenderer<>(context, 1.25F, false));
+		EntityRendererRegistry.register(ModEntities.MORTAR_CREEPER, context -> new CreeperEnemyRenderer<>(context, 1.5F));
 		EntityRendererRegistry.register(ModEntities.DEBUG_GHOST_PROJECTILE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.EXTRACTION_CORE, ExtractionCoreRenderer::new);
 		EntityRendererRegistry.register(ModEntities.STONE_TURRET, StoneTurretRenderer::new);

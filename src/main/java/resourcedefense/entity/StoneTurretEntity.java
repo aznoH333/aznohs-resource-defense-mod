@@ -5,9 +5,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import resourcedefense.turret.DefenseStats;
 import resourcedefense.turret.TurretKind;
 import resourcedefense.turret.TurretTier;
 
@@ -41,39 +44,40 @@ public class StoneTurretEntity extends CombatUnit {
 		this.homes = false;
 		this.splashDamage = 0.0;
 		this.projectileSpeed = 9.0 * 1.3;
+		this.explodeSound = false;
 		switch (kind) {
 			case BOW -> {
 				this.maxHp = 15.0F + 3.0F * extra;
-				this.damage = 4.0F + extra;
-				this.attackRange = 7.0;
-				this.attackSpeed = attacksPerSecond(0.35);
+				this.damage = 2.0F + extra;
+				this.attackSpeed = attacksPerSecond(1.0);
 				this.homes = true;
 			}
 			case MORTAR -> {
 				this.maxHp = 15.0F + 3.0F * extra;
 				this.damage = 7.0F + 2.0F * extra;
-				this.attackRange = 12.0;
-				this.minimumRange = 4.0;
 				this.attackSpeed = attacksPerSecond(3.0);
 				this.splashDamage = 2.0;
 				this.fireInArch = true;
-				this.projectileSpeed = 8.0 * 2.0;
+				this.projectileSpeed = 20.0;
+				this.explodeSound = true;
 			}
 			case XBOW -> {
-				this.maxHp = 15.0F + 3.0F * extra;
-				this.damage = 8.0F + 3.0F * extra;
-				this.attackRange = 13.0;
-				this.attackSpeed = attacksPerSecond(1.5);
+				this.maxHp = 10.0F + 2.0F * extra;
+				this.damage = 3.0F + 2.0F * extra;
+				this.attackSpeed = attacksPerSecond(2.0);
 				this.homes = true;
 			}
 			case BOMB -> {
-				this.maxHp = 20.0F;
-				this.damage = 4.0F;
-				this.attackRange = 6.0;
-				this.attackSpeed = attacksPerSecond(0.5);
+				this.maxHp = 20.0F + 5.0f * extra;
+				this.damage = 2.0F + extra;
+				this.attackSpeed = attacksPerSecond(1.2);
 				this.splashDamage = 2.0;
+				this.explodeSound = true;
 			}
 		}
+		this.attackRange = DefenseStats.turretAttackRange(kind, tier);
+		this.minimumRange = DefenseStats.turretMinimumRange(kind);
+		this.projectileRange = Math.max(this.projectileRange, this.attackRange);
 		this.hp = this.maxHp;
 		if (this.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) != null) {
 			this.applyMaxHealth();
@@ -95,6 +99,15 @@ public class StoneTurretEntity extends CombatUnit {
 	@Override
 	protected double shootHeight() {
 		return this.getTurretKind() == TurretKind.MORTAR ? 0.7 : 0.4;
+	}
+
+	@Override
+	protected void playAttackSound() {
+		SoundEvent sound = switch (this.getTurretKind()) {
+			case MORTAR, BOMB -> SoundEvents.FIRECHARGE_USE;
+			case BOW, XBOW -> SoundEvents.DISPENSER_LAUNCH;
+		};
+		this.playSound(sound, 1.0F, 1.0F / (this.random.nextFloat() * 0.4F + 0.8F));
 	}
 
 	@Override

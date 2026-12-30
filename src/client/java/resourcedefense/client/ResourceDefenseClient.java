@@ -21,6 +21,7 @@ public class ResourceDefenseClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.EXTRACTOR, ExtractorScreen::new);
 		ModEntityRenderers.register();
 		ZonePreviewRenderer.register();
+		TurretRangeRenderer.register();
 		ExtractorHealthHud.register();
 		NodeProximityParticles.register();
 		ResourceNodeCompassItem.openScreen = hand -> Minecraft.getInstance().setScreen(new ResourceNodeCompassScreen(hand));

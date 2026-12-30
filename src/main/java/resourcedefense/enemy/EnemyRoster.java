@@ -1,6 +1,8 @@
 package resourcedefense.enemy;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -24,6 +26,13 @@ public final class EnemyRoster {
 		this.weights.put(EnemyKind.WIZARD, wizard);
 	}
 
+	public EnemyRoster with(EnemyKind kind, float weight) {
+		EnemyRoster copy = new EnemyRoster();
+		copy.weights.putAll(this.weights);
+		copy.weights.put(kind, weight);
+		return copy;
+	}
+
 	public float weight(EnemyKind kind) {
 		return this.weights.getOrDefault(kind, 0.0F);
 	}
@@ -34,6 +43,16 @@ public final class EnemyRoster {
 			combined.weights.put(kind, this.weight(kind) + other.weight(kind));
 		}
 		return combined;
+	}
+
+	public List<EnemyKind> presentKinds() {
+		List<EnemyKind> kinds = new ArrayList<>();
+		for (EnemyKind kind : EnemyKind.values()) {
+			if (this.weight(kind) > 0.0F) {
+				kinds.add(kind);
+			}
+		}
+		return kinds;
 	}
 
 	public float totalWeight() {

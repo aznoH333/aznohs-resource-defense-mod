@@ -1,6 +1,7 @@
 package resourcedefense.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -12,6 +13,7 @@ public class SmallSkeletonEntity extends CombatUnit {
 	public SmallSkeletonEntity(EntityType<? extends SmallSkeletonEntity> type, Level level) {
 		super(type, level);
 		this.configureEnemy(8.0F, 3.0F, 0.0, 5.0, 1.0, 2.0);
+		this.hurtSound = SoundEvents.SKELETON_HURT;
 		this.equipBow();
 	}
 

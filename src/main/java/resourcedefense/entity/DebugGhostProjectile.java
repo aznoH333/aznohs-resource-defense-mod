@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -25,6 +27,7 @@ public class DebugGhostProjectile extends Projectile {
 	private double splashDamage;
 	private boolean fireInArch;
 	private boolean homes;
+	private boolean explodeSound;
 	private int lifetimeTicks = 5 * 20;
 	private Set<ObjectType> targets = EnumSet.noneOf(ObjectType.class);
 	@Nullable
@@ -50,6 +53,7 @@ public class DebugGhostProjectile extends Projectile {
 		this.splashDamage = shooter.splashDamage;
 		this.fireInArch = shooter.fireInArch;
 		this.homes = shooter.homes;
+		this.explodeSound = shooter.explodeSound;
 		this.lifetimeTicks = Math.max(1, (int) Math.round(shooter.projectileRange * 20.0));
 		this.targets = EnumSet.copyOf(shooter.getTargets());
 		this.homeSpeed = shooter.projectileSpeed / 20.0;
@@ -158,6 +162,9 @@ public class DebugGhostProjectile extends Projectile {
 	}
 
 	private void impact() {
+		if (this.explodeSound) {
+			this.playExplosionSound();
+		}
 		if (this.splashDamage > 0.0) {
 			this.explode();
 		} else {
@@ -181,6 +188,11 @@ public class DebugGhostProjectile extends Projectile {
 				target.hurt(this.damageSources().mobProjectile(this, owner), this.damage);
 			}
 		}
+	}
+
+	private void playExplosionSound() {
+		float pitch = (1.0F + (this.random.nextFloat() - this.random.nextFloat()) * 0.2F) * 0.7F;
+		this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.5F, pitch);
 	}
 
 	private void spawnSplashParticles(ServerLevel level) {
@@ -231,6 +243,7 @@ public class DebugGhostProjectile extends Projectile {
 		this.splashDamage = tag.getDouble("SplashDamage");
 		this.fireInArch = tag.getBoolean("FireInArch");
 		this.homes = tag.getBoolean("Homes");
+		this.explodeSound = tag.getBoolean("ExplodeSound");
 		this.homeSpeed = tag.getDouble("HomeSpeed");
 		this.lifetimeTicks = tag.contains("Lifetime") ? tag.getInt("Lifetime") : 5 * 20;
 		this.targets = EnumSet.noneOf(ObjectType.class);
@@ -256,6 +269,7 @@ public class DebugGhostProjectile extends Projectile {
 		tag.putDouble("SplashDamage", this.splashDamage);
 		tag.putBoolean("FireInArch", this.fireInArch);
 		tag.putBoolean("Homes", this.homes);
+		tag.putBoolean("ExplodeSound", this.explodeSound);
 		tag.putDouble("HomeSpeed", this.homeSpeed);
 		tag.putInt("Lifetime", this.lifetimeTicks);
 		int[] ids = new int[this.targets.size()];

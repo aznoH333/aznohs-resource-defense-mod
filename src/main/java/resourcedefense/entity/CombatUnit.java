@@ -20,6 +20,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -52,6 +54,9 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	protected double attackSpeed;
 	protected boolean fireInArch;
 	protected boolean homes;
+	protected boolean explodeSound;
+	@Nullable
+	protected SoundEvent hurtSound;
 	protected ObjectType objectType;
 	protected Set<ObjectType> targets = EnumSet.noneOf(ObjectType.class);
 	protected double movementSpeed;
@@ -144,7 +149,7 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 		this.damage = damage;
 		this.splashDamage = splashDamage;
 		this.projectileSpeed = 6.0;
-		this.projectileRange = 5.0;
+		this.projectileRange = Math.max(5.0, attackRange);
 		this.attackRange = attackRange;
 		this.attackSpeed = attackSpeed;
 		this.objectType = ObjectType.ENEMY;
@@ -182,6 +187,11 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 		this.setNoGravity(true);
 		this.hp = this.getHealth();
 
+		if (this.isDeadOrDying()) {
+			this.setDeltaMovement(Vec3.ZERO);
+			return;
+		}
+
 		if (!this.canMove()) {
 			this.noPhysics = this.objectType == ObjectType.EXTRACTOR;
 			this.setDeltaMovement(Vec3.ZERO);
@@ -215,6 +225,9 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	}
 
 	private void tickStationaryCombat() {
+		if (this.isDeadOrDying()) {
+			return;
+		}
 		if (this.attackCooldown > 0) {
 			this.attackCooldown--;
 		}
@@ -238,6 +251,9 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 	}
 
 	private void updateAi() {
+		if (this.isDeadOrDying()) {
+			return;
+		}
 		LivingEntity target = this.findClosestTarget();
 		if (target == null) {
 			this.targetId = null;
@@ -266,7 +282,7 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 			return;
 		}
 
-		if (this.horizontalDistanceTo(target) <= this.attackRange) {
+		if (this.horizontalDistanceTo(target) <= this.attackRange && target.getY() > this.getY()) {
 			this.snapIntoAttackRange(target);
 			this.setDeltaMovement(Vec3.ZERO);
 			this.clearPath();
@@ -527,7 +543,7 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 
 	@Override
 	public void performRangedAttack(LivingEntity target, float pullProgress) {
-		if (this.isInsideBlock() || this.damage <= 0.0F || this.projectileSpeed <= 0.0) {
+		if (this.isDeadOrDying() || this.isInsideBlock() || this.damage <= 0.0F || this.projectileSpeed <= 0.0) {
 			return;
 		}
 		DebugGhostProjectile projectile = new DebugGhostProjectile(this.level(), this);
@@ -547,7 +563,16 @@ public abstract class CombatUnit extends Mob implements RangedAttackMob {
 		projectile.setDeltaMovement(direction);
 		this.level().addFreshEntity(projectile);
 		ExtractionEventTracker.track(this.level(), this.getExtractorPos(), projectile.getUUID());
+		this.playAttackSound();
 		this.swing(InteractionHand.MAIN_HAND);
+	}
+
+	protected void playAttackSound() {
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return this.hurtSound;
 	}
 
 	private double horizontalDistanceTo(LivingEntity target) {

@@ -43,7 +43,9 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 	public static final int DATA_POS_Z = 5;
 	public static final int DATA_TIER = 6;
 	public static final int DATA_MAX_POWERED = 7;
-	public static final int DATA_COUNT = 8;
+	public static final int DATA_CORE_HEALTH = 8;
+	public static final int DATA_CORE_MAX_HEALTH = 9;
+	public static final int DATA_COUNT = 10;
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 	private int waveRemainingTicks;
@@ -67,6 +69,8 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 				case DATA_POS_Z -> ExtractorBlockEntity.this.worldPosition.getZ();
 				case DATA_TIER -> ExtractorBlockEntity.this.getTier().id();
 				case DATA_MAX_POWERED -> ExtractorBlockEntity.this.getTier().maxPoweredBlocks();
+				case DATA_CORE_HEALTH -> ExtractorBlockEntity.this.syncedCoreHealth();
+				case DATA_CORE_MAX_HEALTH -> ExtractorBlockEntity.this.syncedCoreMaxHealth();
 				default -> 0;
 			};
 		}
@@ -220,6 +224,31 @@ public class ExtractorBlockEntity extends BaseContainerBlockEntity {
 		}
 
 		this.setChanged();
+	}
+
+	private int syncedCoreHealth() {
+		ExtractionCoreEntity core = this.findCore();
+		if (core != null) {
+			return Math.max(0, Math.round(core.getHealth()));
+		}
+		return Math.round(this.getTier().coreHealth());
+	}
+
+	private int syncedCoreMaxHealth() {
+		ExtractionCoreEntity core = this.findCore();
+		if (core != null) {
+			return Math.max(1, Math.round(core.getMaxHealth()));
+		}
+		return Math.max(1, Math.round(this.getTier().coreHealth()));
+	}
+
+	@Nullable
+	private ExtractionCoreEntity findCore() {
+		if (this.coreId == null || !(this.level instanceof ServerLevel serverLevel)) {
+			return null;
+		}
+		Entity entity = serverLevel.getEntity(this.coreId);
+		return entity instanceof ExtractionCoreEntity core && core.isAlive() ? core : null;
 	}
 
 	private boolean isCoreAlive(ServerLevel level) {
